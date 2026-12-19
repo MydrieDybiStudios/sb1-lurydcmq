@@ -1,0 +1,197 @@
+{
+  "format": 1,
+  "eligibleForProduction": false,
+  "stageRef": "xgdfvnovdfkcqurjauad",
+  "workingRef": "rtfezamportlritreydh",
+  "stageOrderMetadataAt": "2026-12-17T16:14:06Z",
+  "order": [
+    {
+      "file": "supabase/release/202612170001_guard.sql",
+      "scope": "review-required",
+      "sha256": "36674b46a80cb5f0895dacf78727e654beb49ec420fb659c0322477d2fa5570e"
+    },
+    {
+      "file": "supabase/release/edu.sql",
+      "scope": "review-required",
+      "sha256": "a98d8a7a2eeb0d84e01a7f7af3e7216f7c8c9021d967aee6d163646f1bd6d290"
+    },
+    {
+      "file": "supabase/release/202612170003_team.sql",
+      "scope": "review-required",
+      "sha256": "e5ea53d5f87943495444e4e93f3528438fc8365df3700b6c30544446baecc29f"
+    },
+    {
+      "file": "supabase/release/qa_learning_profile_compatibility.sql",
+      "scope": "synthetic-only",
+      "sha256": "ae6f2a261379513a55594b1b99f4296732b894eb8c8729a2f633bb742f924bcc"
+    },
+    {
+      "file": "supabase/release/qa_edu_save_create_missing_self_profile.sql",
+      "scope": "review-required",
+      "sha256": "7735ef9e6ad2703295bb59b0a90cac07b074a8952a8ce1d3b79ce011d136069e"
+    },
+    {
+      "file": "supabase/release/qa_admin_username_moderation.sql",
+      "scope": "review-required",
+      "sha256": "201efe4dfcde16a2a1e24caedb8d4dc2958294783bcbe856a5f03ab803842c38"
+    },
+    {
+      "file": "supabase/release/qa_accepted_chat_request_link.sql",
+      "scope": "review-required",
+      "sha256": "66c7d88dc69acfbe55baabe4116a56f40a4515e401e1fedeb16b0c806fb91cad"
+    },
+    {
+      "file": "supabase/release/qa_notification_sources_reactions_admin_audit.sql",
+      "scope": "review-required",
+      "sha256": "5d231571c2b281b00e2f38d1ec7ed37e62e43ef1bbb2dda02279fa036402fc2b"
+    },
+    {
+      "file": "supabase/release/qa_consent_based_participant_profile.sql",
+      "scope": "review-required",
+      "sha256": "fb60d795b1d221cf13dacbb3351214198658ae165b65a308e376b72a5575c11c"
+    },
+    {
+      "file": "supabase/release/qa_review_author_moderation_and_achievements.sql",
+      "scope": "review-required",
+      "sha256": "030442ea846e314e4b9bc67e603139c97e486e211b2a5279870003df2cd21395"
+    },
+    {
+      "file": "supabase/release/qa_chat_private_avatar_visibility.sql",
+      "scope": "review-required",
+      "sha256": "1eb0483ec40cec2ac995f4b2cad6ce92398328eb2c66b3ce9fe1e5f9d486b26c"
+    },
+    {
+      "file": "supabase/release/qa_mentor_profiles_moderation.sql",
+      "scope": "review-required",
+      "sha256": "98c1f1718156cf71f111cd13eb6fac1fd3b36ae9a92537fc3deaa92efc221a8e"
+    },
+    {
+      "file": "supabase/release/qa_profile_inspection_download_only.sql",
+      "scope": "review-required",
+      "sha256": "a59696e25ea85e753ac0f315ab72248f3741f2764af52e74b4a5f6ccc4575ced"
+    },
+    {
+      "file": "supabase/release/qa_mentor_admin_dashboard.sql",
+      "scope": "review-required",
+      "sha256": "d8033d42487f1eb859f42cc1f5d4a1e182e20b58dda1f4ea5646ee3b2af5193f"
+    },
+    {
+      "file": "supabase/release/qa_project_defense_queue.sql",
+      "scope": "review-required",
+      "sha256": "56eb7f11ad9e5c73ef5519476f98156976b9e8962ecc70f9783c8091550ca96e"
+    },
+    {
+      "file": "supabase/release/qa_project_cover.sql",
+      "scope": "review-required",
+      "sha256": "b44929a3e4c55a80d1817d74b0c01b8e89ca4c5028394b83e1fe76b91a168269"
+    },
+    {
+      "file": "supabase/release/qa_project_defense_schedule_assessment.sql",
+      "scope": "review-required",
+      "sha256": "cf8e526b1490e8c832300fbe027f7a9ba726bff61ee2d976e2038604948f2595"
+    },
+    {
+      "file": "supabase/release/qa_authoritative_learning.sql",
+      "scope": "review-required",
+      "sha256": "95f6510d2fa40bda9501956f56c3ef708ee7156cf369ce1fda5037309e1096b8"
+    },
+    {
+      "file": "supabase/release/qa_admin_role_delegation.sql",
+      "scope": "review-required",
+      "sha256": "f891348191a2a12b7f7b8797db34804e12b18693f3e7d507e922e2019b93d22e"
+    },
+    {
+      "file": "supabase/release/qa_event_registration.sql",
+      "scope": "review-required",
+      "sha256": "6ec36f1dc9d71cf8eed5c0e3d27bc6c235ad31a350d13a4a6966b5d5cce8017d"
+    },
+    {
+      "file": "supabase/release/qa_xp_levels.sql",
+      "scope": "review-required",
+      "sha256": "3999cbadfc548a6f84d792556836283a86bffd2cdcd3bcce7632673ebb4ac5ed"
+    },
+    {
+      "file": "supabase/release/qa_project_consents.sql",
+      "scope": "review-required",
+      "sha256": "dc6f14b96ff2da311afc26d6c69194b99ed622aad85601a7b83e0310d071c3c2"
+    },
+    {
+      "file": "supabase/release/qa_project_competitions.sql",
+      "scope": "review-required",
+      "sha256": "6f4487759ec2e0038a98e9f8d0cc0eaa66a935bd782ac9117c7c40f19c3ac92a"
+    },
+    {
+      "file": "supabase/release/qa_project_team_contributions.sql",
+      "scope": "review-required",
+      "sha256": "af54ff5b73103911031146969965218003b02b6f7a9d64625b69c77aee4bcce1"
+    },
+    {
+      "file": "supabase/release/qa_competition_jury.sql",
+      "scope": "review-required",
+      "sha256": "ce56e0e77d727e5bfa08b0cb9333ff6ce473d6697955dbaffa2566e97e2a87f4"
+    },
+    {
+      "file": "supabase/release/qa_xp_achievement_bonus.sql",
+      "scope": "review-required",
+      "sha256": "61fa49fcd6d4006d56dc4042addc33bb85ae94db87066b8fb26961d6e9bd7000"
+    },
+    {
+      "file": "supabase/release/qa_xp_leaderboard.sql",
+      "scope": "review-required",
+      "sha256": "fe23725c66201799814594203b6f94482bb9ebfbce87d9bbae3d4bd2a14b0111"
+    },
+    {
+      "file": "supabase/release/qa_jury_applications.sql",
+      "scope": "review-required",
+      "sha256": "cc3d9da95590e5ed0f52bf848369f462d0afcfe87b39486517f3abf9bab4d144"
+    },
+    {
+      "file": "supabase/release/qa_mentor_affiliation.sql",
+      "scope": "review-required",
+      "sha256": "624f0f12546afa8febe30d30719830811f02624950195dfa6325727c2a69e411"
+    }
+  ],
+  "artifacts": [
+    {
+      "file": "supabase/release/readiness.sql",
+      "scope": "read-only",
+      "sha256": "282be355976140661ca288e9cdd776c3dd6ef7f6f0808df2adbb87179fde7e95"
+    },
+    {
+      "file": "supabase/release/rollback.sql",
+      "scope": "legacy-only",
+      "sha256": "3ecc2d3a77ddd9f019d1eea3359f8be4e882a42f224f3142668578957760a676"
+    },
+    {
+      "file": "supabase/release/rollback_team.sql",
+      "scope": "legacy-only",
+      "sha256": "8bc0b81bc8a876b18aa07b1584014bc50de9541f30d44b8dfbc104729722e032"
+    },
+    {
+      "file": "supabase/functions/moderate/index.ts",
+      "scope": "edge-separate",
+      "sha256": "e98ef00a0a1a58999e4a2d57591e7d1f3171b24449fa8292a6dbf03154fd0d88"
+    },
+    {
+      "file": "supabase/release/qa_course_geological_section.sql",
+      "scope": "content-only",
+      "sha256": "0541c2fb1c5a9b89151fdab855597a38094d321db1910a7659da1006ccf87823"
+    },
+    {
+      "file": "supabase/release/qa_course_legacy_directions.sql",
+      "scope": "content-only",
+      "sha256": "4ef55ed8c15222b7deca72de9cb1c76480aaf67104257c7a72540a973a705ed1"
+    },
+    {
+      "file": "supabase/release/qa_course_catalog_20.sql",
+      "scope": "content-only",
+      "sha256": "2ea82d5450ac5bd4ab7cbd3c90059ffdfa976e36dbe8d4f5c52080934cd971ca"
+    },
+    {
+      "file": "supabase/release/qa_contest_office.sql",
+      "scope": "qa-only",
+      "sha256": "e23a1494e0f1e97937008821d488fcbb77faf7d320d90982044c5b5088c8dec6"
+    }
+  ],
+  "pending": []
+}

@@ -7,7 +7,11 @@ interface YandexPanoramaProps {
 
 declare global {
   interface Window {
-    ymaps: any;
+    ymaps: {panorama:{
+      isSupported(): boolean;
+      locate(position:[number,number]):Promise<unknown[]>;
+      Player:new(container:HTMLElement, panorama:unknown, options:{direction:[number,number]})=>unknown;
+    }};
   }
 }
 
@@ -17,6 +21,7 @@ export const YandexPanorama: React.FC<YandexPanoramaProps> = ({ coordinates }) =
   useEffect(() => {
     if (!containerRef.current) return;
 
+    const container = containerRef.current;
     if (!window.ymaps) {
       const script = document.createElement('script');
       script.src = 'https://api-maps.yandex.ru/2.1/?lang=ru_RU&load=panorama.locate,panorama.Player';
@@ -36,7 +41,7 @@ export const YandexPanorama: React.FC<YandexPanoramaProps> = ({ coordinates }) =
       }
 
       window.ymaps.panorama.locate(coordinates)
-        .then((panoramas: any[]) => {
+        .then((panoramas) => {
           if (!containerRef.current) return;
           if (panoramas.length) {
             new window.ymaps.panorama.Player(containerRef.current, panoramas[0], {
@@ -46,15 +51,13 @@ export const YandexPanorama: React.FC<YandexPanoramaProps> = ({ coordinates }) =
             containerRef.current.innerHTML = '<p class="text-gray-400">Панорама не найдена для этого места</p>';
           }
         })
-        .catch((err: any) => {
+        .catch((err: unknown) => {
           console.error('Ошибка загрузки панорамы:', err);
         });
     }
 
     return () => {
-      if (containerRef.current) {
-        containerRef.current.innerHTML = '';
-      }
+      container.replaceChildren();
     };
   }, [coordinates]);
 

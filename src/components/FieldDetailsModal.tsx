@@ -1,7 +1,8 @@
 // src/components/FieldDetailsModal.tsx
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X, Calendar, Factory, Gauge, CircleDot } from 'lucide-react';
 import { OilField } from '../types/field';
+import { atlasYandexLink } from '../lib/atlasYandex';
 
 interface FieldDetailsModalProps {
   isOpen: boolean;
@@ -10,54 +11,40 @@ interface FieldDetailsModalProps {
 }
 
 const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({ isOpen, onClose, field }) => {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
+    const el = dialog.current;
+    if (!isOpen || !el) return;
+    el.showModal();
+    const oldOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = 'unset';
+      el.close();
+      document.body.style.overflow = oldOverflow;
     };
   }, [isOpen]);
 
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, onClose]);
-
   if (!isOpen || !field) return null;
-
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (e.target === e.currentTarget) {
-      onClose();
-    }
-  };
-
   const isMuseum = field.production.annual === 0;
 
   return (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
-      onClick={handleBackdropClick}
-    >
-      <div className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-gradient-to-b from-gray-900 to-black rounded-2xl border-2 border-yellow-500/30 shadow-2xl">
+    <dialog ref={dialog} className="atlas-detail-dialog" aria-labelledby={titleId}
+      onCancel={event => { event.preventDefault(); onClose(); }}
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div className="atlas-detail-panel">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 z-10 bg-gray-800 hover:bg-gray-700 text-white p-2 rounded-full transition-colors border border-yellow-500/30"
-          title="Закрыть"
+          aria-label="Закрыть" autoFocus
         >
           <X className="w-5 h-5" />
         </button>
 
-        <div className="p-8">
-          <h2 className="text-4xl font-bold text-yellow-400 mb-2">{field.name}</h2>
-          <p className="text-gray-400 text-lg mb-8">{field.description}</p>
+        <div className="atlas-detail-copy">
+          <h2 id={titleId} className="text-4xl font-bold text-yellow-400 mb-2">{field.name}</h2>
+          <p className="text-gray-400 text-lg mb-2">{field.description}</p>
+          <a className="atlas-detail-geo" href={atlasYandexLink(field.coordinates)} target="_blank" rel="noopener noreferrer">Открыть объект в Яндекс Картах</a>
 
           {/* Основные характеристики */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
@@ -93,14 +80,14 @@ const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({ isOpen, onClose, 
           <div className="space-y-6">
             {/* Полное описание */}
             <div className="bg-gray-800/30 p-6 rounded-xl border border-gray-700">
-              <h3 className="text-xl font-bold text-yellow-400 mb-4">📋 Полное описание</h3>
+              <h3 className="text-xl font-bold text-yellow-400 mb-4">Полное описание</h3>
               <p className="text-gray-300 leading-relaxed">{field.fullDescription}</p>
             </div>
 
             {/* История */}
             <div className="bg-gray-800/30 p-6 rounded-xl border border-gray-700">
               <h3 className="text-xl font-bold text-yellow-400 mb-4">
-                {isMuseum ? '📜 История открытия' : '📜 История открытия и разработки'}
+                {isMuseum ? 'История открытия' : 'История открытия и разработки'}
               </h3>
               <p className="text-gray-300 leading-relaxed">{field.history}</p>
             </div>
@@ -108,7 +95,7 @@ const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({ isOpen, onClose, 
             {/* Геологическое строение (только для месторождений) */}
             {!isMuseum && (
               <div className="bg-gray-800/30 p-6 rounded-xl border border-gray-700">
-                <h3 className="text-xl font-bold text-yellow-400 mb-4">⛰️ Геологическое строение</h3>
+                <h3 className="text-xl font-bold text-yellow-400 mb-4">Геологическое строение</h3>
                 <p className="text-gray-300 leading-relaxed mb-4">{field.geology}</p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                   <div className="bg-gray-900/50 p-3 rounded-lg">
@@ -130,7 +117,7 @@ const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({ isOpen, onClose, 
             {/* Особенности разработки (только для месторождений) */}
             {!isMuseum && (
               <div className="bg-gray-800/30 p-6 rounded-xl border border-gray-700">
-                <h3 className="text-xl font-bold text-yellow-400 mb-4">⚙️ Особенности разработки</h3>
+                <h3 className="text-xl font-bold text-yellow-400 mb-4">Особенности разработки</h3>
                 <p className="text-gray-300 leading-relaxed mb-4">{field.development}</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="bg-gray-900/50 p-3 rounded-lg">
@@ -156,7 +143,7 @@ const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({ isOpen, onClose, 
             {/* Свойства нефти (только для месторождений) */}
             {!isMuseum && (
               <div className="bg-gray-800/30 p-6 rounded-xl border border-gray-700">
-                <h3 className="text-xl font-bold text-yellow-400 mb-4">🛢️ Свойства нефти</h3>
+                <h3 className="text-xl font-bold text-yellow-400 mb-4">Свойства нефти</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="bg-gray-900/50 p-3 rounded-lg">
                     <div className="text-sm text-gray-400">Плотность</div>
@@ -185,7 +172,7 @@ const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({ isOpen, onClose, 
             {/* Инфраструктура */}
             <div className="bg-gray-800/30 p-6 rounded-xl border border-gray-700">
               <h3 className="text-xl font-bold text-yellow-400 mb-4">
-                {isMuseum ? '🏗️ Инфраструктура музея' : '🏗️ Инфраструктура'}
+                {isMuseum ? 'Инфраструктура музея' : 'Инфраструктура'}
               </h3>
               <p className="text-gray-300 leading-relaxed">{field.infrastructure}</p>
             </div>
@@ -193,14 +180,14 @@ const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({ isOpen, onClose, 
             {/* Экология (только для месторождений) */}
             {!isMuseum && field.ecology && (
               <div className="bg-gray-800/30 p-6 rounded-xl border border-gray-700">
-                <h3 className="text-xl font-bold text-yellow-400 mb-4">🌿 Экология</h3>
+                <h3 className="text-xl font-bold text-yellow-400 mb-4">Экология</h3>
                 <p className="text-gray-300 leading-relaxed">{field.ecology}</p>
               </div>
             )}
 
             {/* Интересные факты */}
             <div className="bg-gray-800/30 p-6 rounded-xl border border-gray-700">
-              <h3 className="text-xl font-bold text-yellow-400 mb-4">✨ Интересные факты</h3>
+              <h3 className="text-xl font-bold text-yellow-400 mb-4">Интересные факты</h3>
               <ul className="list-disc list-inside space-y-2 text-gray-300">
                 {field.facts.map((fact, index) => (
                   <li key={index}>{fact}</li>
@@ -211,7 +198,7 @@ const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({ isOpen, onClose, 
             {/* Виртуальный тур для музея */}
             {isMuseum && field.panoramaIframeUrl && (
               <div className="mt-6 bg-gray-800/30 p-6 rounded-xl border border-gray-700">
-                <h3 className="text-xl font-bold text-yellow-400 mb-4">🎮 Виртуальный тур</h3>
+                <h3 className="text-xl font-bold text-yellow-400 mb-4">Виртуальный тур</h3>
                 <div className="relative w-full" style={{ paddingBottom: '56.25%' }}>
                   <iframe
                     src={field.panoramaIframeUrl}
@@ -238,8 +225,7 @@ const FieldDetailsModal: React.FC<FieldDetailsModalProps> = ({ isOpen, onClose, 
           </div>
         </div>
       </div>
-    </div>
-  );
+    </dialog>);
 };
 
 export default FieldDetailsModal;

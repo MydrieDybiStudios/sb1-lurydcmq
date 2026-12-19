@@ -26,30 +26,7 @@ const OlympiadTest: React.FC<OlympiadTestProps> = ({
   const [timeLeft, setTimeLeft] = useState(durationMinutes * 60);
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
-    if (durationMinutes === 0) return;
-    const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleTimeOut();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [durationMinutes]);
-
-  const handleTimeOut = () => {
-    if (!submitted) {
-      setSubmitted(true);
-      onTimeOut();
-      calculateAndSubmit();
-    }
-  };
-
-  const calculateAndSubmit = () => {
+  const calculateAndSubmit = React.useCallback(async () => {
     let score = 0;
     const answerDetails = questions.map((q, idx) => {
       const selected = answers[idx];
@@ -58,8 +35,21 @@ const OlympiadTest: React.FC<OlympiadTestProps> = ({
       return { questionId: q.id, selected, isCorrect };
     });
     onComplete(answerDetails, score);
-  };
+  }, [questions, answers, onComplete]);
 
+  useEffect(() => {
+    if (!durationMinutes || submitted) return;
+    const timer = setInterval(() => setTimeLeft(value => Math.max(0,value-1)),1000);
+    return () => clearInterval(timer);
+  },[durationMinutes,submitted]);
+
+  useEffect(() => {
+    if (durationMinutes > 0 && timeLeft === 0 && !submitted) {
+      setSubmitted(true);
+      onTimeOut();
+      calculateAndSubmit();
+    }
+  },[durationMinutes,timeLeft,submitted,onTimeOut,calculateAndSubmit]);
   const handleAnswer = (optionIndex: number) => {
     const newAnswers = [...answers];
     newAnswers[currentIndex] = optionIndex;
@@ -155,3 +145,4 @@ const OlympiadTest: React.FC<OlympiadTestProps> = ({
 };
 
 export default OlympiadTest;
+

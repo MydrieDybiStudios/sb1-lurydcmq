@@ -1,0 +1,247 @@
+body {
+  font-family: var(--edu-font);
+  font-variant-numeric: tabular-nums;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+header p {
+  margin: 0;
+  color: #dde1e4;
+}
+summary {
+  cursor: pointer;
+  color: var(--amber);
+  font-weight: 700;
+}
+details {
+  margin: 16px 0;
+}
+.info-panel {
+  grid-template-columns: repeat(3, 1fr);
+}
+.slider-group {
+  grid-template-columns: 1fr auto;
+  margin: 16px 0;
+}
+.slider-group input {
+  grid-row: 2;
+  grid-column: 1/-1;
+  min-height: 24px;
+}
+.main-grid {
+  grid-template-columns: 320px minmax(0, 1fr);
+}
+.plots {
+  align-items: start;
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  text-align: right;
+}
+th,
+td {
+  padding: 10px;
+  border-bottom: 1px solid #89939947;
+  white-space: nowrap;
+}
+th {
+  font-size: 12px;
+  color: var(--amber);
+}
+td:nth-child(2),
+th:nth-child(2) {
+  text-align: left;
+}
+tr:hover {
+  background: #e6ad3222;
+}
+.measure {
+  margin-top: 14px;
+}
+dialog {
+  width: min(980px, 98vw);
+  max-width: 98vw;
+  border: var(--edge);
+  border-radius: 18px;
+  background: #151b21;
+  color: inherit;
+  padding: 2vw;
+}
+dialog::backdrop {
+  background: #050709cf;
+}
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  background: #151b21;
+  z-index: 2;
+  padding: 8px 0;
+}
+small {
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+@media (max-width: 1060px) {
+  .main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+  }
+}
+@media (max-width: 650px) {
+  .inputs {
+    display: block;
+  }
+  .slider-group {
+    margin: 8px 0;
+    gap: 4px;
+  }
+  .info-panel {
+    grid-template-columns: 1fr 1fr;
+  }
+  .info-item:first-child {
+    grid-column: 1/-1;
+  }
+  .controls-panel,
+  .plot-container {
+    padding: 12px;
+  }
+  dialog {
+    padding: 12px;
+  }
+}
+@page {
+  margin: 12mm;
+}
+@media print {
+  body:has(dialog[open]) .container,
+  .actions {
+    display: none;
+  }
+  body,
+  dialog[open],
+  dialog * {
+    background: white !important;
+    color: #172028 !important;
+    border-color: #bbb !important;
+    font-size: 10pt;
+    overflow: visible !important;
+  }
+  dialog[open] {
+    position: static;
+    max-height: none;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    border: 0;
+  }
+  dialog::backdrop {
+    display: none;
+  }
+  dialog h2 {
+    font-size: 17pt;
+    margin: 5px 0;
+  }
+  dialog h3 {
+    font-size: 12pt;
+    margin: 4px 0;
+  }
+  dialog .plots {
+    grid-template-columns: 1fr 1fr;
+  }
+  dialog .info-panel {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  dialog .info-item:first-child {
+    grid-column: auto;
+  }
+  dialog .info-value {
+    font-size: 13pt;
+  }
+  dialog th,
+  dialog td {
+    padding: 5px;
+    font-size: 9pt;
+  }
+  dialog .plot-container,
+  tr {
+    break-inside: avoid;
+  }
+}
+.main-grid > .controls-panel {
+  order: 0;
+}
+.main-grid > div {
+  min-width: 0;
+}
+.actions {
+  top: -2px;
+}
+.chart {
+  min-width: 0;
+  overflow: hidden;
+  border: var(--edge);
+  border-radius: 16px;
+}
+.plots img {
+  width: 100%;
+  border-radius: 12px;
+}
+#warning,
+.caution {
+  margin-bottom: 14px;
+  margin-top: 15px;
+  border-left: 3px solid var(--amber);
+  padding: 12px;
+  background: #ebaa241a;
+}
+.depth-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+}
+.info-panel:has(> :nth-child(4)) {
+  grid-template-columns: repeat(4, 1fr);
+}
+@media (max-width: 760px) {
+  .info-panel:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .info-panel:has(> :nth-child(4)) > * {
+    grid-column: auto;
+  }
+}
+@media print {
+  dialog .plots {
+    break-inside: avoid;
+  }
+  dialog img {
+    max-width: 100%;
+  }
+}
+.series {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  margin: 10px 0 0;
+}

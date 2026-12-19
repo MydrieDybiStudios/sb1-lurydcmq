@@ -1,39 +1,35 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() || 'https://placeholder.supabase.co';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || 'placeholder-key';
+const url = import.meta.env.VITE_SUPABASE_URL?.trim();
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
 
-if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY) {
-  console.error('КРИТИЧЕСКАЯ ОШИБКА: VITE_SUPABASE_URL или VITE_SUPABASE_ANON_KEY не заданы в Environment Variables на Render!');
+function validEndpoint(value: string) {
+  try {
+    const endpoint = new URL(value);
+    return endpoint.protocol === 'https:' ||
+      (endpoint.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname));
+  } catch {
+    return false;
+  }
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
-  },
-  global: {
-    // Защита от ошибки "Failed to execute 'json' on 'Response': Unexpected end of JSON input"
-    fetch: async (url, options) => {
-      const response = await fetch(url, options);
-      const clone = response.clone();
-      const text = await clone.text();
+export const isConfigured = Boolean(url && key && validEndpoint(url));
 
-      // Если сервер вернул абсолютно пустое тело ответа или HTML (из-за редиректа),
-      // подменяем пустой ответ на валидный JSON, чтобы response.json() внутри Supabase не падал
-      if (!text || text.trim().startsWith('<')) {
-        const errorPayload = JSON.stringify({
-          message: 'Сервер вернул пустой ответ или HTML. Проверьте настройки VITE_SUPABASE_URL на Render.',
-          error: 'Invalid response format',
-        });
-        return new Response(errorPayload, {
-          status: response.ok ? 500 : response.status,
-          headers: { 'Content-Type': 'application/json' },
-        });
-      }
-
-      return response;
+// The SDK requires a URL even for public pages. Never send requests without configuration.
+export const supabase = createClient(
+  isConfigured ? url : 'https://offline.invalid',
+  isConfigured ? key : 'offline',
+  {
+    auth: {
+      persistSession: isConfigured,
+      autoRefreshToken: isConfigured,
+      detectSessionInUrl: isConfigured,
+    },
+    global: {
+      fetch: async (input, options) => {
+        if (!isConfigured) throw new Error('Подключение к сервису не настроено.');
+        return fetch(input, options);
+      },
     },
   },
-});
+);

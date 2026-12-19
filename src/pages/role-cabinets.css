@@ -1,0 +1,26 @@
+/* Role workspaces share the EDU palette, while prioritising different work. */
+.edu-contest--jury .edu-contest__wrap{width:min(1700px,calc(100% - clamp(2rem,8.4vw,8rem)))}
+.jury-cabinet-intro{border-bottom:2px solid #ffbb37;color:#fffdf8;background:#1e252d linear-gradient(90deg,#1a212a 7%,#1a212af2 46%,#1a212a82);background-image:linear-gradient(90deg,#1a212a 7%,#1a212aeb 49%,#1a212a80),url('/images/simulators/geology.webp');background-position:center,center 45%;background-size:cover}
+.jury-cabinet-intro>.edu-contest__wrap{padding-block:clamp(1.55rem,4vw,3.6rem)}
+.edu-contest .jury-cabinet-intro h1{color:#fffdf8;font-size:clamp(2rem,5vw,3.9rem);letter-spacing:-.05em}
+.jury-cabinet-intro .edu-contest__kicker,.jury-cabinet-intro .edu-contest__back{color:#ffce71;display:inline-flex;align-items:center;gap:.55rem}
+.jury-cabinet-intro p:not(.edu-contest__kicker){max-width:43rem;margin:.6rem 0 1rem;line-height:1.6;color:#fff9ed}
+.jury-cabinet-intro .edu-contest__back{margin:0;min-height:44px}
+.jury-cabinet-access{padding:.75rem 1rem;border-top:1px solid var(--line)}
+.jury-cabinet-access summary{min-height:44px;align-content:center;cursor:pointer;font-weight:750}
+.edu-contest--jury .edu-contest__section>ul.edu-contest__stack{grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr))}
+.edu-contest--jury .edu-contest__section>ul.edu-contest__stack .edu-contest__tile{height:100%}
+
+.review-desk{display:grid;gap:1rem;min-width:0}
+.review-desk__heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem}
+.review-desk__metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.review-desk__metrics button{text-align:left;background:#fff;border:1px solid #dce5ea;border-radius:.85rem;display:grid;gap:.3rem;padding:clamp(.6rem,2vw,1rem);color:#203a51;min-width:0}
+.review-desk__metrics strong{font-size:1.55rem}.review-desk__metrics span{font-size:.85rem;overflow-wrap:anywhere}
+.review-desk__metrics button[aria-pressed=true]{background:#e8f0f8;border-color:#7597b2}
+.review-desk__metrics button:focus-visible{outline:2px solid #2e6c99;outline-offset:2px}
+.review-desk__guide{background:#f2f6f8;border-radius:.8rem;padding:.85rem 1rem;color:#2c465a}
+.review-desk__guide p{margin:.25rem 0 0}
+.review-desk__work{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem;list-style:none;padding:0}
+.review-desk__work article{height:100%;display:grid;gap:.6rem}
+.review-desk__facts{display:flex;flex-wrap:wrap;gap:.5rem 1rem;padding:.55rem 0;color:#39556b;font-size:.85rem}
+.review-desk__facts span{display:flex;align-items:center;gap:.4rem}

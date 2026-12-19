@@ -1,5 +1,6 @@
 // src/components/Footer.tsx
 
+import './edu-footer.css';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, School, MessageCircle, Send } from 'lucide-react';
@@ -9,27 +10,24 @@ import logo from "../logos/logo.png";
 
 const Footer: React.FC = () => {
   return (
-    <footer className="bg-gray-900 text-white py-12 border-t border-gray-800">
+    <footer id="contacts" className="edu-global-footer bg-gray-900 text-white py-12 border-t border-gray-800">
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8 [overflow-wrap:anywhere]">
           {/* Бренд и описание */}
           <div className="md:col-span-2">
             <div className="flex items-center space-x-4 mb-6">
               <img 
                 src={logo} 
-                alt="Югра.Нефть" 
+                alt="Югра.нефть" 
                 className="w-16 h-16 rounded-full object-cover border-2 border-yellow-400 shadow-lg"
               />
               <div>
-                <h3 className="font-bold text-2xl">Югра.Нефть</h3>
-                <p className="text-yellow-400 text-lg font-medium">Образовательная платформа</p>
+                <h3 className="font-bold text-2xl">Югра.нефть</h3>
+                <p className="text-yellow-400 text-lg font-medium">Цифровая образовательная среда</p>
               </div>
             </div>
-            <p className="text-gray-300 text-lg leading-relaxed max-w-2xl">
-              Инновационная цифровая платформа для изучения нефтегазовой отрасли. 
-              Интерактивные курсы, тесты и система достижений для школьников, 
-              разработанные учащимися Роснефть-класса МОБУ СОШ №1.
-            </p>
+            <p className="text-gray-300 text-lg leading-relaxed max-w-2xl">«Югра.нефть» объединяет обучение и практику: школьники изучают отрасль на курсах, пробуют инженерные задачи в тренажёрах и собирают исследовательские проекты с наставниками.
+              </p>
             
             {/* Социальные сети */}
             <div className="mt-8">
@@ -149,7 +147,7 @@ const Footer: React.FC = () => {
         <div className="border-t border-gray-700 mt-12 pt-8 flex flex-col lg:flex-row justify-between items-center">
           <div className="text-center lg:text-left mb-6 lg:mb-0">
             <p className="text-gray-400 text-lg">
-              © 2026 Цифровая образовательная платформа "Югра.Нефть"
+              © 2026 Цифровая образовательная платформа "Югра.нефть"
             </p>
             <p className="text-gray-500 text-sm mt-2">
               Все права защищены. Проект разработан учащимися Роснефть-класса МОБУ СОШ №1.
@@ -177,3 +175,5 @@ const Footer: React.FC = () => {
 };
 
 export default Footer;
+
+

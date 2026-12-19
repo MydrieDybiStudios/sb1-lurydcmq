@@ -1,14 +1,25 @@
+import ArticleDesk from '../components/ArticleDesk';
+import articleHero from '../logos/лаборант.jpg';
+import SectionIntro from '../components/SectionIntro';
+import './public-sections.css';
 // src/pages/ArticlesPage.tsx
-import React, { useState } from 'react';
-import { ArrowLeft, Clock, User, Search, X} from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { BookOpen, Clock, User, Search, X} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import './public-pathways.css';
 import { articlesData, articleCategories } from '../data/articlesData';
 
 const ArticlesPage: React.FC = () => {
-  const navigate = useNavigate();
-  const [selectedArticle, setSelectedArticle] = useState<any | null>(null);
+
+  const [selectedArticle, setSelectedArticle] = useState<typeof articlesData[number] | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const reader = useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    const dialog=reader.current;
+    if(selectedArticle && dialog && !dialog.open) dialog.showModal();
+    if(!selectedArticle && dialog?.open) dialog.close();
+  },[selectedArticle]);
 
   const filteredArticles = articlesData.filter(article => {
     const matchesCategory = selectedCategory === 'all' || article.category === selectedCategory;
@@ -19,37 +30,24 @@ const ArticlesPage: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-900 to-black text-white">
-      <div className="container mx-auto px-4 py-6">
-        {/* Кнопка назад */}
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-gray-400 hover:text-yellow-400 transition mb-4"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Назад
-        </button>
-
-        <h1 className="text-4xl md:text-5xl font-bold mb-4">
-          <span className="text-yellow-400">Технические</span> статьи
-        </h1>
-        <p className="text-xl text-gray-300 mb-8">
-          Глубокое погружение в технологии нефтегазовой отрасли
-        </p>
-
+    <main className="edu-interior edu-technical min-h-screen bg-gradient-to-b from-gray-900 to-black text-white">
+      <div className="public-reading-grid py-6">
+        <SectionIntro wide label="Библиотека · Инженерная практика" title="Технические статьи" description="Разборы процессов, оборудования и решений, которые встречаются в нефтегазовой отрасли." photo={articleHero}>
+          <a href="#article-search">Найти материал ↓</a><Link to="/glossary">Словарь</Link>
+        </SectionIntro>
         {/* Поиск */}
-        <div className="relative mb-6">
+        <div id="article-search" className="relative mb-6">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
           <input
             type="text"
-            placeholder="Поиск по статьям..."
+            aria-label="Найти статью" placeholder="Поиск по статьям…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full bg-gray-800/50 border border-gray-700 rounded-lg px-4 py-3 pl-10 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500 transition"
           />
           {searchTerm && (
             <button
-              onClick={() => setSearchTerm('')}
+              type="button" aria-label="Очистить поиск" onClick={() => setSearchTerm('')}
               className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
             >
               <X className="w-4 h-4" />
@@ -79,48 +77,26 @@ const ArticlesPage: React.FC = () => {
                   : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
               }`}
             >
-              <span>{cat.icon}</span>
               {cat.name}
             </button>
           ))}
         </div>
 
-        {/* Сетка статей */}
-        <div className="grid grid-cols-1 gap-6">
+        <p className="pathways-hits" aria-live="polite">Материалов в подборке: {filteredArticles.length}</p><section aria-label="Технические статьи" className="edu-article-grid">
           {filteredArticles.map(article => (
-            <div
-              key={article.id}
-              className="bg-gray-800/30 border border-gray-700 rounded-xl overflow-hidden hover:border-yellow-500 transition cursor-pointer"
-              onClick={() => setSelectedArticle(article)}
-            >
-              <div className="p-6">
-                <div className="flex items-center gap-4 text-sm text-gray-400 mb-3 flex-wrap">
-                  <span className="bg-yellow-500/20 text-yellow-400 px-3 py-1 rounded-full">
-                    {articleCategories.find(c => c.id === article.category)?.icon} {articleCategories.find(c => c.id === article.category)?.name}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-4 h-4" />
-                    {article.readTime}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <User className="w-4 h-4" />
-                    {article.author}
-                  </span>
-                  <span>{article.date}</span>
-                </div>
-                <h3 className="text-2xl font-bold text-yellow-400 mb-3">{article.title}</h3>
-                <p className="text-gray-400 mb-4">{article.excerpt}</p>
-                <div className="flex flex-wrap gap-2">
-                  {article.tags.slice(0, 3).map(tag => (
-                    <span key={tag} className="text-xs bg-gray-700 text-gray-300 px-2 py-1 rounded-full">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
+            <article key={article.id} className="edu-article-card">
+              <div className="edu-article-meta">
+                <span><BookOpen size={15} aria-hidden="true"/>{articleCategories.find(c => c.id === article.category)?.name || 'Техническая статья'}</span>
+                <span><Clock size={15} aria-hidden="true"/>{article.readTime}</span>
               </div>
-            </div>
+              <h2>{article.title}</h2>
+              <p>{article.excerpt}</p>
+              <footer><span><User size={15} aria-hidden="true"/>{article.author}</span>
+                <button type="button" onClick={() => setSelectedArticle(article)} aria-label={'Читать: ' + article.title}>Читать </button>
+              </footer>
+            </article>
           ))}
-        </div>
+        </section>
 
         {/* Если ничего не найдено */}
         {filteredArticles.length === 0 && (
@@ -134,30 +110,25 @@ const ArticlesPage: React.FC = () => {
             </button>
           </div>
         )}
+        <div id="editorial" style={{scrollMarginTop:90}}><ArticleDesk/></div>
       </div>
 
       {/* Модальное окно со статьёй */}
-      {selectedArticle && (
-        <div
-          className="fixed inset-0 z-50 overflow-y-auto bg-black/90 backdrop-blur-sm p-4"
-          onClick={() => setSelectedArticle(null)}
-        >
-          <div
-            className="relative max-w-4xl mx-auto my-8 bg-gray-800 rounded-2xl p-8 border border-yellow-500/30"
-            onClick={(e) => e.stopPropagation()}
-          >
+      <dialog ref={reader} className="pathways-reader" aria-labelledby="pathways-reader-title"
+        onClose={()=>setSelectedArticle(null)} onClick={e=>{if(e.target===e.currentTarget)setSelectedArticle(null)}}>
+        {selectedArticle&&<div className="pathways-reader-inner">
             <button
-              onClick={() => setSelectedArticle(null)}
+              autoFocus type="button" aria-label="Закрыть статью" onClick={() => setSelectedArticle(null)}
               className="absolute top-4 right-4 text-gray-400 hover:text-white"
             >
               <X className="w-6 h-6" />
             </button>
 
-            <h2 className="text-3xl font-bold text-yellow-400 mb-4">{selectedArticle.title}</h2>
+            <h2 id="pathways-reader-title" className="text-3xl font-bold text-yellow-400 mb-4">{selectedArticle.title}</h2>
             
             <div className="flex items-center gap-4 text-sm text-gray-400 mb-6 flex-wrap">
               <span className="bg-yellow-500/20 text-yellow-400 px-3 py-1 rounded-full">
-                {articleCategories.find(c => c.id === selectedArticle.category)?.icon} {articleCategories.find(c => c.id === selectedArticle.category)?.name}
+                {articleCategories.find(c => c.id === selectedArticle.category)?.name}
               </span>
               <span className="flex items-center gap-1">
                 <Clock className="w-4 h-4" />
@@ -185,11 +156,9 @@ const ArticlesPage: React.FC = () => {
                 </ul>
               </div>
             )}
-          </div>
-        </div>
-      )}
-    </div>
+        </div>}
+      </dialog>
+    </main>
   );
 };
-
 export default ArticlesPage;

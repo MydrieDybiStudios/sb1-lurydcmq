@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+(async()=>{
+const {db,a,b,c,g,set,save,rpc}=await require('./setup.cjs')('release');
+const load=file=>db.exec(fs.readFileSync('supabase/release/'+file+'.sql','utf8'));
+await db.exec("reset role;alter table auth.users add raw_app_meta_data jsonb;alter table public.profiles add column if not exists role text default 'user';alter table public.courses add column if not exists title text;update public.profiles set role='admin' where id in ('"+a+"','"+b+"');create or replace function public.is_admin() returns boolean language sql stable security definer set search_path=pg_catalog as $$select exists(select from public.profiles where id=auth.uid() and role='admin')$$;create function storage.allow_only_operation(op text) returns boolean language sql stable as $$select current_setting('storage.operation',true)=op$$;");
+for(const file of ['qa_edu_save_create_missing_self_profile','qa_admin_username_moderation','qa_accepted_chat_request_link','qa_learning_profile_compatibility','qa_notification_sources_reactions_admin_audit','qa_consent_based_participant_profile','qa_review_author_moderation_and_achievements','qa_chat_private_avatar_visibility','qa_mentor_profiles_moderation','qa_profile_inspection_download_only','qa_mentor_admin_dashboard']) await load(file);
+const query=async(uid,sql,params=[])=>{await set(uid);return (await db.query(sql,params)).rows[0]?.data;};
+await set(a); await save('qa_admin_alpha'); await set(b); await save('qa_admin_beta'); await set(c); await save('qa_learner');
+await query(a,"select edu_apply_mentor('QA University','higher_education_student',true) data");
+assert.equal(await query(a,"select edu_admin_mentor_pending() data"),0);
+assert.equal(await query(b,"select edu_admin_mentor_pending() data"),1);
+await set(a);assert.ok(!(await rpc('inbox')).notes.some(x=>x.link.includes('mentor-requests')));
+await set(b);assert.ok((await rpc('inbox')).notes.some(x=>x.link==='/admin/mentor-requests?application='+a));
+await query(a,"select edu_apply_mentor('QA University edited','higher_education_student',true) data");
+await set(b);assert.equal((await rpc('inbox')).notes.filter(x=>x.link.includes('mentor-requests')).length,1);
+assert.equal((await query(b,"select edu_admin_mentor_requests('pending',0,$1) data",[a]))[0].organization,'QA University edited');
+await assert.rejects(query(c,"select edu_admin_mentor_pending() data"));
+await assert.rejects(query(c,"select edu_admin_moderation_profile($1) data",[a]));
+assert.equal(await query(b,"select edu_admin_review_mentor($1,true,'Approved by QA admin') data",[a]),true);
+assert.equal(await query(b,"select edu_admin_mentor_pending() data"),0);
+await set(a);assert.ok((await rpc('inbox')).notes.some(x=>x.title.includes('одобрена')));
+assert.equal((await query(b,"select edu_admin_mentor_requests('approved',0,$1) data",[a]))[0].status,'approved');
+await query(c,"select edu_apply_mentor('QA High School Applicant','teacher',true) data");
+assert.equal(await query(b,"select edu_admin_review_mentor($1,false,'Ineligible in QA test') data",[c]),true);
+await set(c);assert.ok((await rpc('inbox')).notes.some(x=>x.title.includes('отклонена')));
+await db.exec("reset role; insert into public.courses(id,title) values(85123,'QA course'); insert into public.progress(user_id,course_id,user_name,percentage) values ('"+c+"',85123,'QA learner',42); insert into public.completed_courses(user_id,course_id,course_name,score,total,percentage) values('"+c+"',85123,'QA certificate',8,10,80); insert into public.achievements(id,title) values(85123,'QA award'); insert into public.user_achievements(user_id,achievement_id) values('"+c+"',85123); insert into public.project_members(project_id,user_id,role) values('"+g+"','"+c+"','member');");
+const card=await query(b,"select edu_admin_moderation_profile($1) data",[c]);
+assert.equal(card.id,c);assert.equal(card.progress[0].percentage,42);assert.equal(card.certificates[0].percentage,80);assert.equal(card.achievements[0].title,'QA award');assert.equal(card.projects[0].role,'member');assert.ok(!('email' in card)&&!('chat' in card));
+await db.exec('reset role');assert.equal((await db.query("select count(*)::int n from edu.audit where action='profile_inspected'")).rows[0].n,1);
+await db.close(); console.log('Offline PGlite: mentor notifications, self-exclusion, dedupe, counts, decisions, role gates, full moderation profile and audit passed');
+})().catch(e=>{console.error(e);process.exitCode=1;});
+

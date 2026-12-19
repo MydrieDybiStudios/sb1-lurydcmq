@@ -1,5 +1,5 @@
 // src/pages/HowItWorksPage.tsx
-import React from "react";
+
 import { Link } from "react-router-dom";
 import { UserPlus, BookOpen, GraduationCap, Award, Star, Users } from "lucide-react";
 
@@ -170,3 +170,4 @@ const HowItWorksPage = () => {
 };
 
 export default HowItWorksPage;
+

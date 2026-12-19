@@ -1,0 +1,128 @@
+
+.portfolio {background:#f5f3ef;color:#19232d}
+.portfolio>.wrap {width:min(94%,1420px);padding-block:clamp(16px,3vw,42px) 52px}
+.portfolio-loading {padding:50px 8px}
+.portfolio .portfolio-hero {position:relative;isolation:isolate;display:flex;align-items:flex-end;justify-content:space-between;gap:30px;padding:clamp(22px,5vw,66px);color:#fff;background:#1a242d;overflow:hidden;border-radius:16px;background-position:center;background-size:cover}
+.portfolio-hero::before {content:"";position:absolute;z-index:-1;inset:0;background:repeating-linear-gradient(0deg,transparent 0 43px,#ffffff0c 43px 44px),repeating-linear-gradient(90deg,transparent 0 43px,#ffffff0c 43px 44px);mask-image:linear-gradient(90deg,transparent,#000)}
+.portfolio-hero-content {min-width:0}
+.portfolio-eyebrow,.portfolio-section-title small {display:flex;align-items:center;gap:9px;color:#f6c36c;text-transform:uppercase;letter-spacing:.14em;font-size:.73rem;font-weight:800}
+.portfolio-id {display:flex;gap:clamp(15px,2.5vw,32px);align-items:center;margin-top:23px}
+.portfolio-avatar {display:grid;place-items:center;flex:none;width:clamp(66px,10vw,116px);height:clamp(66px,10vw,116px);border:2px solid #f7c16a;background:#f2dbb2;color:#282317;border-radius:25%;font-size:clamp(24px,5vw,46px);font-weight:800;object-fit:cover}
+.portfolio-id>div:last-child {min-width:0}
+.portfolio-hero h1 {font-size:clamp(1.8rem,4.5vw,4rem);line-height:1.1;letter-spacing:-.05em;margin:5px 0 7px;max-width:18ch;overflow-wrap:anywhere;font-weight:850}
+.portfolio-role {color:#e3e8ed;font-size:.87rem;font-weight:700}
+.portfolio-hero .edu-profile-handle {display:block;color:#e6c17f;font-size:clamp(.73rem,1.2vw,1rem);max-width:100%;white-space:nowrap;overflow:auto;text-overflow:clip}
+.portfolio-handle-link {display:inline-flex;gap:8px;align-items:center;color:#fcce83;min-height:38px}
+.portfolio-hero-actions {display:flex;gap:7px;flex-wrap:wrap;align-items:center;flex:none}
+.portfolio .portfolio-hero-actions :is(a,button) {min-height:44px;border-radius:9px;padding-inline:12px;gap:7px;white-space:nowrap}
+.portfolio .portfolio-hero-actions .subtle {color:white;background:#27333d;border:1px solid #ffffff42}
+.portfolio .portfolio-tabs {margin:0 0 23px;gap:0;overflow-x:auto;flex-wrap:nowrap;border-bottom:1px solid #b8bcc0;background:transparent}
+.portfolio .portfolio-tabs button{flex:none;padding:13px 16px;background:transparent;color:#33424d;min-height:46px;border-radius:0}
+.portfolio .portfolio-tabs button[aria-current=true]{border-bottom:3px solid #c38216;color:#513705;background:none}
+.portfolio :is(button,a):focus-visible {outline:3px solid #c38216;outline-offset:2px}
+.portfolio-metrics,.portfolio-grid {display:grid;gap:14px}
+.portfolio-metrics {grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:18px}
+.portfolio-metric,.portfolio-study {display:grid;grid-template-columns:23px minmax(0,1fr) 20px;align-items:center;gap:12px;background:#fff;border:1px solid #d9dbda;text-align:left;border-radius:12px;padding:14px 16px;min-height:74px}
+.portfolio-metric:hover,.portfolio-study:hover {border-color:#b68126}
+.portfolio-metric>svg:first-child,.portfolio-study>svg:first-child {color:#8b5d17}
+.portfolio-metric small,.portfolio-study small {display:block;color:#4b5660}
+.portfolio-metric strong {font-size:1.5rem;line-height:1.1}
+.portfolio-grid {grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:18px;align-items:start}
+.portfolio .portfolio-block {background:white;border:1px solid #d8ddde;margin:0 0 14px;padding:clamp(16px,2vw,28px);border-radius:12px;box-shadow:none}
+.portfolio-section-title {display:flex;gap:11px;align-items:center;margin-bottom:16px}
+.portfolio-section-title>span,.portfolio-certificate-icon,.portfolio-award-icon {display:grid;place-items:center;width:40px;height:40px;color:#6d4a14;background:#fbefd7;border-radius:10px;flex:none}
+.portfolio .portfolio-section-title h2 {margin:2px 0 0;font-size:clamp(1.2rem,2vw,1.55rem);line-height:1.16}
+.portfolio-section-title small {color:#635344;font-size:.67rem}
+.portfolio-sidebar h3 {border-top:1px solid #e1e4e5;margin:17px 0 5px;padding-top:15px;font-weight:750}
+.portfolio-sidebar p {overflow-wrap:anywhere;color:#40505b}
+.portfolio-project-row,.portfolio-award,.portfolio-certificate {display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px;margin-top:8px;border:1px solid #e0e2e1;border-radius:10px;overflow-wrap:anywhere}
+.portfolio-project-row:hover {border-color:#b68126;background:#fbf8ef}
+.portfolio-project-row small {display:block;font-size:.75rem;color:#66543a;margin-bottom:4px}
+.portfolio-award>div,.portfolio-certificate>div {flex:1;min-width:0}
+.portfolio-award time {font-size:.77rem;color:#505c64;white-space:nowrap;align-self:flex-start}
+.portfolio-award p {color:#47555f;font-size:.88rem}
+.portfolio-certificate button {min-height:44px;border-radius:8px}
+.portfolio-score {margin-top:12px;padding:13px 0;border-top:1px solid #ddd}
+.portfolio-score>div{display:flex;justify-content:space-between;gap:10px}
+.portfolio-score progress {width:100%;accent-color:#b37415;height:8px}
+@media(max-width:850px){.portfolio .portfolio-hero{align-items:flex-start;flex-direction:column;gap:18px}}
+@media(max-width:620px){
+ .portfolio>.wrap{width:calc(100% - 24px)}
+ .portfolio-grid{grid-template-columns:minmax(0,1fr)}
+ .portfolio-metrics{gap:6px}
+ .portfolio-metric{grid-template-columns:1fr;gap:5px;justify-items:start;padding:9px 6px;min-width:0}
+ .portfolio-metric small{font-size:.7rem;overflow-wrap:anywhere}
+ .portfolio-metric>svg:last-child{display:none}
+ .portfolio-hero-content{width:100%}
+ .portfolio-id{align-items:flex-start}
+ .portfolio-id:has(.edu-profile-handle){display:grid;grid-template-columns:62px minmax(0,1fr)}
+ .portfolio-id .portfolio-avatar{width:62px;height:62px}
+ .portfolio-hero .edu-profile-handle{font-size:clamp(.65rem,3.2vw,.8rem)}
+ .portfolio-award{flex-wrap:wrap;justify-content:start}.portfolio-award time{margin-left:54px}
+ .portfolio-certificate {flex-wrap:wrap}.portfolio-certificate button {width:100%}
+}
+
+.portfolio .portfolio-hero .edu-profile-handle {background:#f9edcf;color:#674413;border-radius:5px;padding:3px 7px}
+@media(max-width:620px) {
+ .portfolio .portfolio-metric small {font-size:.66rem;letter-spacing:0;text-transform:none;font-weight:650;overflow-wrap:normal}
+ .portfolio .portfolio-award {display:grid;grid-template-columns:40px minmax(0,1fr)}
+ .portfolio .portfolio-award time {grid-column:2;margin:0}
+ .portfolio .portfolio-award>div {align-self:center}
+}
+
+/* Second pass: hierarchy follows the cabinet, with controls visually below identity. */
+.portfolio .portfolio-hero {padding:clamp(20px,3.7vw,52px);column-gap:24px;border-radius:15px}
+.portfolio .portfolio-hero::before {mask-image:linear-gradient(90deg,transparent 38%,#000)}
+.portfolio .portfolio-hero h1 {font-size:clamp(1.75rem,4.4vw,3.75rem);font-weight:800}
+.portfolio .portfolio-id {margin-top:18px}
+.portfolio .portfolio-hero-actions .action {background:#ffbc42;color:#21190b}
+.portfolio .portfolio-tabs {margin-bottom:19px}
+.portfolio .portfolio-metrics {gap:0;background:white;border:1px solid #d7dddf;border-radius:12px;overflow:hidden}
+.portfolio .portfolio-metric {border:0;border-radius:0;padding:15px 18px}
+.portfolio .portfolio-metric:not(:last-child) {border-inline-end:1px solid #e2e5e5}
+.portfolio .portfolio-metric:hover {background:#fff8e9}
+.portfolio .portfolio-metric:focus-visible {outline-offset:-4px}
+.portfolio .portfolio-role {width:fit-content;padding:0;font-size:.77rem;color:#cfd9df}
+.portfolio .portfolio-hero .edu-profile-handle {display:inline-block;color:#ffd78c;background:#ffffff0b;border:1px solid #ffffff27;border-radius:6px}
+@media(max-width:620px) {
+ .portfolio .portfolio-hero-actions {display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+ .portfolio .portfolio-account {width:100%}
+ .portfolio .portfolio-hero-actions a {grid-column:1/-1;justify-content:space-between;text-align:left}
+ .portfolio .portfolio-metric {padding:9px 8px 12px}
+}
+/* A quiet personal identity and a single next step, followed by the portfolio. */
+.portfolio.portfolio-personal .portfolio-hero{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px;padding:clamp(20px,3.8vw,44px);background-color:#19252d;border:1px solid #334552;background-position:center;background-size:cover}.portfolio.portfolio-personal .portfolio-hero::before{opacity:.18;mask-image:linear-gradient(90deg,transparent 55%,#000)}.portfolio.portfolio-personal .portfolio-eyebrow{color:#ffcd76}.portfolio.portfolio-personal .portfolio-hero h1{font-size:clamp(1.7rem,3.4vw,3rem);line-height:1.08}.portfolio.portfolio-personal .portfolio-avatar{width:clamp(54px,8vw,82px);height:clamp(54px,8vw,82px);border-radius:50%;font-size:clamp(1.25rem,3vw,2rem)}.portfolio.portfolio-personal .portfolio-id{gap:14px;margin-top:13px}.portfolio.portfolio-personal .portfolio-account{justify-self:end}.portfolio.portfolio-personal .portfolio-hero-actions{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:280px}.portfolio-next{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:13px;margin:14px 0;background:#fffdf7;border:1px solid #dfd6bf;border-left:4px solid #e1a533;border-radius:12px;padding:14px;color:#1b2630}.portfolio-next__mark{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#ffebb9;color:#684211}.portfolio .portfolio-next h2{font-size:clamp(1.03rem,2vw,1.23rem);margin:0;font-weight:780}.portfolio-next p{margin:3px 0 0;color:#4f5b66;font-size:.88rem}.portfolio-next a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 13px;border-radius:9px;background:#263642;color:#fff;font-weight:720;white-space:nowrap}.portfolio-next a:focus-visible{outline:2px solid #ba7516;outline-offset:3px}
+@media(max-width:700px){.portfolio.portfolio-personal .portfolio-hero{grid-template-columns:minmax(0,1fr);gap:12px}.portfolio.portfolio-personal .portfolio-hero-actions{max-width:none;justify-content:flex-start}.portfolio.portfolio-personal .portfolio-account{justify-self:start}.portfolio-next{grid-template-columns:38px minmax(0,1fr);gap:9px}.portfolio-next__mark{width:38px;height:38px}.portfolio-next a{grid-column:1/-1;justify-self:stretch}.portfolio.portfolio-personal .portfolio-hero-actions a{display:flex}.portfolio.portfolio-personal .portfolio-hero-actions button,.portfolio.portfolio-personal .portfolio-hero-actions a{min-height:44px}}
+@media(max-width:620px){.portfolio.portfolio-personal .portfolio-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;overflow:visible}.portfolio.portfolio-personal .portfolio-tabs button{white-space:normal;min-width:0;min-height:44px;padding:7px 3px;font-size:.76rem;text-align:center}}
+
+/* Light profile direction; intentionally limited to the personal portfolio. */
+.portfolio.portfolio-personal .portfolio-hero{background-color:#fffdf8;color:#23323b;border-color:#ddd8ce;border-radius:14px}
+.portfolio.portfolio-personal .portfolio-hero::before{display:none}
+.portfolio.portfolio-personal .portfolio-eyebrow{color:#80561f}
+.portfolio.portfolio-personal .portfolio-role{color:#465761}
+.portfolio.portfolio-personal .portfolio-avatar{color:#3b2f1b;background:#f8ecd3;border-color:#d9b879}
+.portfolio.portfolio-personal .portfolio-hero .edu-profile-handle{color:#475965;background:#f4f1e9;border-color:#ddd7ca}
+.portfolio.portfolio-personal .portfolio-handle-link{color:#73501a}
+.portfolio.portfolio-personal .portfolio-hero-actions .subtle,
+.portfolio.portfolio-personal .portfolio-next a,
+.portfolio.portfolio-personal .study-showcase footer a {color:#25343e;background:#fffdf8;border:1px solid #bdc4c5}
+.portfolio.portfolio-personal .portfolio-hero-actions .subtle:hover,
+.portfolio.portfolio-personal .portfolio-next a:hover,
+.portfolio.portfolio-personal .study-showcase footer a:hover {background:#f1ece1;border-color:#a4aeb0}
+.portfolio.portfolio-personal .portfolio-next {border-left-width:1px;background:#fffdf7}
+
+/* The text face from the homepage mast, rather than the older "Manrope" fallback. */
+.portfolio.portfolio-personal{font-family:var(--edu-font)}
+.portfolio.portfolio-personal .portfolio-hero h1{font-weight:650;letter-spacing:-.043em}
+.portfolio.portfolio-personal .portfolio-eyebrow{font-weight:650;letter-spacing:.1em}
+.portfolio.portfolio-personal .portfolio-tabs button,
+.portfolio.portfolio-personal .portfolio-role,
+.portfolio.portfolio-personal .portfolio-hero-actions :is(button,a),
+.portfolio.portfolio-personal .portfolio-next a,
+.portfolio.portfolio-personal .study-showcase footer a{font-family:inherit;font-weight:650;letter-spacing:normal}
+
+.edu-profile-edit-kicker {color:#82521e;font-size:.74rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin:0 0 .45rem}
+.edu-profile-edit-help {margin:.35rem 0 1rem;color:#5a5550;max-width:48ch;line-height:1.5}
+.edu-password-entry {display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px;border:1px solid #dfd0bb;border-radius:12px;background:#fffaf1;margin-block:12px}
+.edu-password-entry p{margin:.3rem 0 0;color:#60534a;font-size:.85rem}.edu-password-entry a{display:inline-flex;align-items:center;min-height:42px;padding:.4rem .8rem;border:1px solid #d3ac68;border-radius:8px;color:#624014;font-weight:750}
+.edu-profile-edit form>.edu-field {margin-bottom:.65rem}

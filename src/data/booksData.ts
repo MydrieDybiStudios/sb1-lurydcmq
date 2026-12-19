@@ -6,10 +6,11 @@ export interface Book {
   description: string;
   year: number;
   pages: number;
-  format: 'pdf' | 'djvu';
+  format: 'pdf' | 'djvu' | 'docx';
   size: string;
-  downloadUrl: string;
-  coverUrl: string;
+  sourceUrl: string;
+  catalogueUrl?: string;
+
   category: 'textbook' | 'manual' | 'reference' | 'methodology';
   tags: string[];
   source?: string;
@@ -26,8 +27,9 @@ export const booksData: Book[] = [
     pages: 416,
     format: 'pdf',
     size: '94.1 МБ',
-    downloadUrl: 'https://www.twirpx.com/file/4233929/', // требуется регистрация
-    coverUrl: 'https://via.placeholder.com/400x500?text=Нефтегазовое+дело+Том+1',
+    catalogueUrl: 'https://www.labirint.ru/books/1006770/',
+    sourceUrl: 'https://www.twirpx.com/file/4233929/', // требуется регистрация
+
     category: 'textbook',
     tags: ['нефтегазовое дело', 'геология', 'бурение', 'добыча'],
     source: 'Инфра-Инженерия',
@@ -42,8 +44,8 @@ export const booksData: Book[] = [
     pages: 608,
     format: 'pdf',
     size: '29 МБ',
-    downloadUrl: 'http://biblioclub.ru/index.php?page=book&id=70622',
-    coverUrl: 'https://via.placeholder.com/400x500?text=Справочник+бурового+мастера',
+    sourceUrl: 'https://biblioclub.ru/index.php?page=book&id=70622',
+
     category: 'manual',
     tags: ['бурение', 'справочник', 'оборудование', 'скважины'],
     source: 'Инфра-Инженерия',
@@ -58,8 +60,8 @@ export const booksData: Book[] = [
     pages: 609,
     format: 'pdf',
     size: '29 МБ',
-    downloadUrl: 'https://litres.com/book/raznoe-55610/spravochnik-burovogo-mastera-tom-ii-7453280/',
-    coverUrl: 'https://via.placeholder.com/400x500?text=Справочник+бурового+мастера+Том+2',
+    sourceUrl: 'https://litres.com/book/raznoe-55610/spravochnik-burovogo-mastera-tom-ii-7453280/',
+
     category: 'manual',
     tags: ['бурение', 'справочник', 'оборудование', 'скважины'],
     source: 'Инфра-Инженерия',
@@ -74,8 +76,8 @@ export const booksData: Book[] = [
     pages: 115,
     format: 'pdf',
     size: '4.8 МБ',
-    downloadUrl: 'https://bik.sfu-kras.ru/elib/view?id=BOOK1-622.24%2F%D0%9E-753-360553',
-    coverUrl: 'https://via.placeholder.com/400x500?text=Основы+нефтегазового+дела',
+    sourceUrl: 'https://elib.sfu-kras.ru/handle/2311/63401',
+
     category: 'methodology',
     tags: ['нефтегазовое дело', 'учебное пособие', 'английский язык'],
     source: 'Сибирский федеральный университет',
@@ -90,8 +92,8 @@ export const booksData: Book[] = [
     pages: 27,
     format: 'pdf',
     size: '1.2 МБ',
-    downloadUrl: 'http://dspace.kpfu.ru/xmlui/bitstream/handle/net/185089/__1__1.PDF?sequence=3&isAllowed=y',
-    coverUrl: 'https://via.placeholder.com/400x500?text=Нефтегазовое+дело+КФУ',
+    sourceUrl: 'https://dspace.kpfu.ru/xmlui/handle/net/185089',
+
     category: 'methodology',
     tags: ['нефтегазовое дело', 'добыча', 'разработка', 'эксплуатация'],
     source: 'Казанский (Приволжский) федеральный университет',
@@ -106,8 +108,8 @@ export const booksData: Book[] = [
     pages: 373,
     format: 'pdf',
     size: '7.5 МБ',
-    downloadUrl: 'https://scinetwork.ru/disk/file/71900', // требуется регистрация
-    coverUrl: 'https://via.placeholder.com/400x500?text=Нефть+и+газ',
+    sourceUrl: 'https://scinetwork.ru/disk/file/71900', // требуется регистрация
+
     category: 'textbook',
     tags: ['нефть', 'газ', 'добыча', 'переработка'],
     source: 'БГТУ',
@@ -122,8 +124,8 @@ export const booksData: Book[] = [
     pages: 25,
     format: 'docx',
     size: '0.5 МБ',
-    downloadUrl: 'https://infourok.ru/metodicheskie-ukazaniya-dlya-prakticheskih-zanyatiy-po-discipline-osnovi-neftegazovogo-dela-2020552.html',
-    coverUrl: 'https://via.placeholder.com/400x500?text=Практические+занятия',
+    sourceUrl: 'https://infourok.ru/metodicheskie-ukazaniya-dlya-prakticheskih-zanyatiy-po-discipline-osnovi-neftegazovogo-dela-2020552.html',
+
     category: 'methodology',
     tags: ['практические занятия', 'методичка', 'расчеты'],
     source: 'Тюменский индустриальный университет',
@@ -138,3 +140,4 @@ export const bookCategories = [
   { id: 'reference', name: 'Справочные пособия', icon: '📕' },
   { id: 'methodology', name: 'Методички', icon: '📝' },
 ];
+

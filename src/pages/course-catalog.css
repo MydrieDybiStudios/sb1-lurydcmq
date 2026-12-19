@@ -1,0 +1,38 @@
+.courses-catalog{background:#f6f5f2;color:#151b22;font-family:var(--edu-font,"Manrope Variable",sans-serif);--course-gutter:max(4.2vw,(100% - 1700px)/2)}
+.courses-catalog__hero{display:grid;justify-items:start;align-content:center;min-height:350px;padding:clamp(36px,7vw,105px) var(--course-gutter);color:#fff;background:linear-gradient(90deg,#101418f2 2%,#101418a6 54%,#10141840),url('/images/pump.webp') center 52%/cover}
+.courses-catalog__eyebrow{font-size:.75rem;letter-spacing:.15em;font-weight:750;margin:0;color:inherit}
+.courses-catalog__hero h1{font-size:clamp(3.5rem,8vw,6.45rem);line-height:.98;margin:.16em 0 .21em;font-weight:650;letter-spacing:-.055em}
+.courses-catalog__hero h1 span{color:#ffbb37}
+.courses-catalog__hero p:not(.courses-catalog__eyebrow){max-width:30ch;font-size:clamp(1rem,2vw,1.33rem);line-height:1.4;margin:0;font-weight:500;text-wrap:pretty}
+.courses-catalog__hero :is(button,a),.courses-catalog__cabinet{display:inline-flex;align-items:center;justify-content:center;gap:.85rem;min-height:48px;border-radius:14px;background:#ffbb37;color:#151413;padding:.75rem 1.2rem;font-weight:800;margin-top:1.55rem}
+.courses-catalog__hero :is(button,a):hover,.courses-catalog__cabinet:hover{background:#ffcc62}
+.courses-catalog :focus-visible{outline:3px solid #b77b16;outline-offset:4px}
+.courses-catalog__directions,.courses-catalog__content{padding:clamp(34px,6vw,82px) var(--course-gutter)}
+.courses-catalog__directions .courses-catalog__eyebrow{color:#765121}
+.courses-catalog__directions h2{font-size:clamp(1.9rem,4vw,3.1rem);line-height:1.14;font-weight:720;letter-spacing:-.044em;margin:.26em 0 .65em}
+.courses-catalog__directions ul{display:grid;grid-template-columns:1fr;column-gap:clamp(30px,7vw,120px)}
+.courses-catalog__directions li{display:grid;grid-template-columns:2.1rem 1fr;gap:.5rem;padding:1rem 0 1.15rem;border-top:1px solid #d6d1c8}
+.courses-catalog__directions li>span{font-weight:750;font-size:.82rem;color:#775725;padding-top:.25em}
+.courses-catalog__directions h3{font-size:1.05rem;font-weight:800;line-height:1.28}
+.courses-catalog__directions li p{font-size:.94rem;line-height:1.52;color:#514e46;margin-top:.25em}
+.courses-catalog .catalog-results{font-size:.9rem;color:#514e46}
+@media(min-width:720px){.courses-catalog__directions ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:590px){.courses-catalog__hero{background-image:linear-gradient(90deg,#101418ef,#10141870),url('/images/pump.webp')}.courses-catalog__content .course-library__filters{flex-wrap:nowrap;overflow-x:auto;padding:5px;scrollbar-width:thin}.courses-catalog__content .course-library__filters button{flex:none;min-height:42px}}
+.courses-catalog .edu-course-card__open{display:inline-flex;align-items:center;gap:.42rem;align-self:start;margin-top:.2rem;min-height:41px;color:#5f421c;font-weight:800;font-size:.9rem}
+.courses-catalog .edu-course-card__open:hover{text-decoration:underline;text-underline-offset:4px}
+.courses-catalog #course-query{scroll-margin-block-start:90px}
+
+
+.courses-catalog .courses-catalog__hero{min-height:0;padding-block:clamp(26px,3.1vw,54px)}
+.courses-catalog .courses-catalog__hero h1{font-size:clamp(44px,4.8vw,76px)}
+.courses-catalog .courses-catalog__hero p:not(.courses-catalog__eyebrow){font-size:clamp(16px,1.3vw,19px);max-width:44ch}
+
+
+.courses-catalog .courses-catalog__hero{background-image:linear-gradient(90deg,#f6f5f1 0%,#f6f5f1 36%,#f6f5f1f0 46%,#f6f5f100 76%),url('/images/pump.webp');color:#193849;padding-block:clamp(28px,5vw,65px)}
+.courses-catalog .courses-catalog__hero .courses-catalog__eyebrow{color:#416579}
+.courses-catalog .courses-catalog__hero p:not(.courses-catalog__eyebrow){color:#344f5b;max-width:40ch;line-height:1.55}
+.courses-catalog .courses-catalog__hero :is(button,a){background:#eab752;color:#31230d;border:1px solid #d19e43;border-radius:9px}
+.courses-catalog .courses-catalog__hero :is(button,a):hover{background:#f3c96e}
+.courses-catalog .courses-catalog__directions h2{margin-top:0}
+@media(max-width:890px){.courses-catalog .courses-catalog__hero{background-image:linear-gradient(90deg,#f6f5f1 8%,#f6f5f1f5 48%,#f6f5f1a8 100%),url('/images/pump.webp');background-position:65% center}}
+

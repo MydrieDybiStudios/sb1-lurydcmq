@@ -1,0 +1,8 @@
+.project-mentor-requests{margin:.85rem 0;padding:.9rem 1rem;border:1px solid #dce5ec;background:#f5f8fa;border-radius:.75rem;color:#213c50;min-width:0}
+.project-mentor-requests h3{font-size:1.05rem;margin:0 0 .25rem;font-weight:800}
+.project-mentor-requests p{margin:.45rem 0;font-size:.88rem}
+.project-mentor-requests>div,.project-mentor-requests li{display:flex;flex-wrap:wrap;gap:.65rem;align-items:end;margin:.5rem 0}
+.project-mentor-requests label{display:grid;gap:.25rem;flex:1 1 15rem;font-size:.83rem}
+.project-mentor-requests input{width:100%;min-width:0;color:#233b4d;background:#fff;border:1px solid #afc3d1;border-radius:.55rem;padding:.55rem .7rem}
+.project-mentor-requests button{min-height:40px;border:1px solid #bed0de;border-radius:.55rem;background:#e4eff7;padding:.45rem .7rem;color:#243f54;font-weight:700}
+.project-mentor-requests button:disabled{opacity:.6}

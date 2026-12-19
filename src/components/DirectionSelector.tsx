@@ -1,76 +1,52 @@
-import React, { useState } from 'react';
-import { X } from 'lucide-react';
-import { directions } from '../data/directionsData';
+import {useEffect,useRef,useState} from 'react';
+import {directions} from '../data/directionsData';
 
-interface DirectionSelectorProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSelect: (directionId: string) => void;
-  currentDirection?: string;
+
+export default function DirectionSelector({isOpen,onClose,onSelect,currentDirection}:{
+  isOpen:boolean;
+  onClose:()=>void;
+  onSelect:(directionId:string)=>Promise<void>;
+  currentDirection?:string;
+}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [selected, choose]=useState(currentDirection || '');
+  const [busy, wait]=useState(false);
+  const [error, fail]=useState('');
+  useEffect(()=>{
+    if(isOpen){
+      choose(previous => previous || currentDirection || '');
+      fail('');
+      if(!dialog.current?.open) dialog.current?.showModal();
+    }else dialog.current?.close();
+  },[isOpen,currentDirection]);
+  async function apply(e:React.FormEvent){
+    e.preventDefault();
+    if(!selected||busy)return;
+    wait(true);
+    fail('');
+    try{await onSelect(selected);onClose()}
+    catch{fail('Не удалось сохранить направление. Повторите попытку.')}
+    finally{wait(false)}
+  }
+  return <dialog ref={dialog} aria-labelledby="direction-title" onCancel={event=>{event.preventDefault();if(!busy)onClose()}} className="m-auto max-w-none w-[min(100%,44rem)] max-h-[95dvh] rounded-2xl p-5 backdrop:bg-black/60">
+    <form onSubmit={apply}>
+      <h2 id="direction-title" className="text-2xl font-bold mb-4">Сменить направление</h2>
+      <fieldset disabled={busy} className="grid sm:grid-cols-2 gap-3">
+        {directions.map(dir=>{
+                  return <label key={dir.id} className={'block cursor-pointer rounded-xl border p-4 transition-shadow hover:shadow-md focus-within:ring-2 focus-within:ring-amber-600 focus-within:ring-offset-2 '+(dir.id===currentDirection?'border-amber-500 bg-amber-50':selected===dir.id?'border-slate-800 bg-slate-900 text-white':'border-slate-300')}>
+            <input type="radio" name="direction" checked={selected===dir.id} onChange={()=>choose(dir.id)} className="mr-2 accent-amber-600"/>
+            <b>{dir.name}</b>
+            <span className="block text-sm my-2">{dir.description}</span>
+            <span className="text-sm font-bold">{dir.id===currentDirection?'Текущее':selected===dir.id?'Выбрано · ещё не применено':''}</span>
+          </label>
+        })}
+      </fieldset>
+      <p role="alert" className="my-3 text-red-700">{error}</p>
+      <div className="flex gap-3 justify-end">
+        <button type="button" onClick={onClose} disabled={busy}>Отмена</button>
+        <button disabled={!selected||selected===currentDirection||busy} className="rounded-lg bg-amber-400 px-4 py-2 font-semibold disabled:opacity-50">{busy?'Сохраняем…':'Применить'}</button>
+      </div>
+    </form>
+  </dialog>;
 }
 
-const DirectionSelector: React.FC<DirectionSelectorProps> = ({
-  isOpen, onClose, onSelect, currentDirection
-}) => {
-  const [selected, setSelected] = useState(currentDirection || '');
-
-  if (!isOpen) return null;
-
-  const handleSelect = () => {
-    if (selected) {
-      onSelect(selected);
-      onClose();
-    }
-  };
-
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg max-w-md w-full p-6">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="text-xl font-bold">Выберите направление</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
-            <X />
-          </button>
-        </div>
-        <div className="space-y-3">
-          {directions.map(dir => (
-            <div
-              key={dir.id}
-              className={`p-3 border rounded-lg cursor-pointer transition ${
-                selected === dir.id
-                  ? 'border-yellow-500 bg-yellow-50'
-                  : 'border-gray-200 hover:border-gray-300'
-              }`}
-              onClick={() => setSelected(dir.id)}
-            >
-              <div className="flex items-center">
-                <span className="text-2xl mr-3">{dir.icon}</span>
-                <div>
-                  <p className="font-bold">{dir.name}</p>
-                  <p className="text-sm text-gray-600">{dir.description}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-6 flex justify-end space-x-3">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-100"
-          >
-            Отмена
-          </button>
-          <button
-            onClick={handleSelect}
-            disabled={!selected}
-            className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-black rounded-lg disabled:opacity-50"
-          >
-            Выбрать
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default DirectionSelector;

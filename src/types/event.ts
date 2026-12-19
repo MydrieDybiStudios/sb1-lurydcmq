@@ -25,8 +25,8 @@ export interface Event {
   recording_url?: string;
   event_type: EventType;
   target_audience: string[];
-  max_participants: number;
-  current_participants: number;
+  max_participants: number | null;
+  current_participants: number | null;
   start_time: string;
   end_time: string;
   registration_deadline?: string;

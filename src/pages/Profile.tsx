@@ -1,498 +1,534 @@
-import React, { useEffect, useState } from "react";
-import * as LucideIcons from "lucide-react";
-import { Camera, Award, BookOpen, Calendar, TrendingUp, Sparkles } from "lucide-react";
-import { supabase } from "../lib/supabaseClient";
-import { useNavigate } from "react-router-dom";
-import coursesData from "../data/coursesData";
+import {ProjectCoverImage} from '../components/ProjectCoverMedia';
+import { upload, fetchPersonalMedia, media } from '../lib/media';
+import { useCallback, useEffect, useState, useRef } from 'react';
+import { Link, useLocation, useOutletContext, useSearchParams } from 'react-router-dom';
+import { Settings, Pencil, UserRound, Award, Download, GraduationCap, FolderKanban, BadgeCheck, ChevronRight, FileText, BookOpen, ArrowRight } from 'lucide-react';
+import { supabase } from '../lib/supabaseClient';
+import { downloadCourseCertificate } from '../lib/courseCertificates';
+import { fetchCertificates, getIssuedCertificate, type LearningCertificate } from '../lib/assessment';
+import { myProjects, Project } from '../lib/projects';
+import {usePrograms} from '../lib/programs';
+import { enabled, call, defaults, normalize, valid } from '../lib/connected';
+import './connected.css';
+import CabinetCardHeading from '../components/CabinetCardHeading';
+import CompetitionXP from '../components/CompetitionXP';
+import './portfolio.css';
+import './cabinet-cards.css';
 
-// ---------- Типы ----------
-interface ProfileData {
-  first_name: string;
-  last_name: string;
-  class_num: number;
-  class_range: "1-8" | "8-11";
-  avatar_url: string | null;
-}
-
-interface Achievement {
-  id: number;
-  title: string;
-  description: string;
-  icon: string;
-  earned_at: string;
-}
-
-interface ProgressItem {
-  course_id: string;
-  score: number;
-  total: number;
-  percentage: number;
-  updated_at: string;
-}
-
-// ---------- Toast ----------
-const Toast: React.FC<{
-  message: string;
-  type?: "success" | "error";
-  onClose: () => void;
-  duration?: number;
-}> = ({ message, type = "success", onClose, duration = 3000 }) => {
-  useEffect(() => {
-    const timer = setTimeout(onClose, duration);
-    return () => clearTimeout(timer);
-  }, [onClose, duration]);
-
-  return (
-    <div
-      className={`fixed top-5 right-5 min-w-[220px] px-4 py-3 rounded-lg shadow-2xl text-white font-medium z-50 animate-slideInRight ${
-        type === "success" ? "bg-gradient-to-r from-green-500 to-emerald-600" : "bg-gradient-to-r from-red-500 to-pink-600"
-      }`}
-    >
-      <div className="flex items-center gap-2">
-        {type === "success" ? <Sparkles className="w-5 h-5" /> : <LucideIcons.AlertCircle className="w-5 h-5" />}
-        {message}
-      </div>
-    </div>
-  );
+const tabs = ['Обзор', 'Обучение', 'Проекты', 'Достижения', 'Сертификаты', 'История XP'];
+const tabKeys = ['overview', 'learning', 'projects', 'achievements', 'certificates', 'xp'];
+type RecordScore = { course_id: string; percentage: number };
+type Badge = { achievement_id: number; earned_at: string; achievements: { title: string; description: string } };
+const initial = {
+  first_name: '',
+  last_name: '',
+  avatar_url: '',
+  class_num: 1,
+  class_range: '1-8',
+  ...defaults,
 };
-
-// ---------- Компонент профиля ----------
-const Profile: React.FC = () => {
-  const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [achievements, setAchievements] = useState<Achievement[]>([]);
-  const [progress, setProgress] = useState<ProgressItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [avatarLoading, setAvatarLoading] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [toastType, setToastType] = useState<"success" | "error">("success");
-
-  const navigate = useNavigate();
-  const courseTitleMap = new Map(coursesData.map(c => [c.id, c.title]));
-
-  // ---------- Загрузка данных ----------
+export default function Profile() {
+  const {courses}=usePrograms();
+  const id = useOutletContext<string>();
+  const [profile, set] = useState(initial),
+    [draft, edit] = useState(initial);
+  const [admin, role] = useState(false),
+    [busy, wait] = useState(true),
+    [saving, save] = useState(false);
+  const [projects, list] = useState<Project[]>([]),
+    [scores, learn] = useState<RecordScore[]>([]),
+    [certs, certify] = useState<LearningCertificate[]>([]),
+    [badges, award] = useState<Badge[]>([]);
+  const location = useLocation();
+  const [profileParams, setProfileParams] = useSearchParams();
+  const tab = Math.max(0, tabKeys.indexOf(profileParams.get('tab') ?? 'overview'));
+  const linkedAchievement = tab === 3 ? profileParams.get('achievement') : null;
+  const settingsHint = profileParams.get('settings');
+  const [settings, privateMode] = useState(false),
+    [message, notify] = useState(''),
+    [errors, fail] = useState<string[]>([]);
+  const modal = useRef<HTMLDialogElement>(null);
+  const lastDeepLink = useRef('');
+  const openedSettingsHint = useRef('');
+  const settingsButton = useRef<HTMLButtonElement>(null);
+  const invitationCheckbox = useRef<HTMLInputElement>(null);
+  const handleInput = useRef<HTMLInputElement>(null);
+  function select(next: number) {
+    const updated = new URLSearchParams(profileParams);
+    if (next === 0) updated.delete('tab');
+    else updated.set('tab', tabKeys[next]);
+    updated.delete('achievement');
+    setProfileParams(updated,{replace:true});
+  }
   useEffect(() => {
-    let isMounted = true;
-
-    const fetchProfileData = async () => {
-      try {
-        // Бронебойная проверка сессии
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError || !session) {
-          if (isMounted) navigate("/");
-          return;
-        }
-
-        const { data: { user }, error: userError } = await supabase.auth.getUser();
-        
-        if (userError || !user) {
-          if (isMounted) navigate("/");
-          return;
-        }
-
-        // Профиль
-        const { data: profileData, error: profileError } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", user.id)
-          .single();
-
-        if (profileError && profileError.code !== "PGRST116") {
-          if (isMounted) {
-            setToastType("error");
-            setToastMessage("Ошибка загрузки профиля");
+    if (!linkedAchievement || busy) { if (!linkedAchievement) lastDeepLink.current = ''; return; }
+    const key = location.key + ':' + linkedAchievement;
+    if (lastDeepLink.current === key) return;
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById('achievement-' + linkedAchievement) ?? document.getElementById('portfolio-awards-heading');
+      if (!target) return;
+      lastDeepLink.current = key;
+      if (!document.querySelector('dialog[open]')) target.focus({preventScroll:true});
+      target.scrollIntoView({block:'center',behavior:'instant'});
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [linkedAchievement, busy, badges, location.key]);
+  const [certificateBusy, downloading] = useState('');
+  const [checked, setChecked] = useState<{ name: string; status: 'free' | 'taken' | 'error' }>();
+  const [urls, images] = useState<Record<string, string>>({});
+  const [files, choose] = useState<Record<string, File>>({});
+  const [version, bump] = useState(0);
+  useEffect(() => {
+    if (!media) return;
+    let live = true;
+    const paths: string[] = [];
+    for (const key of ['avatar', 'cover'] as const)
+      fetchPersonalMedia(id, key)
+        .then((url) => {
+          if (!url) return;
+          if (!live) {
+            URL.revokeObjectURL(url);
+            return;
           }
-        } else if (!profileData) {
-          await supabase
-            .from("profiles")
-            .upsert({
-              id: user.id,
-              first_name: "",
-              last_name: "",
-              class_num: 1,
-              class_range: "1-8",
-              avatar_url: null,
-              updated_at: new Date().toISOString(),
-            })
-            .select();
-        } else if (isMounted) {
-          setProfile(profileData as ProfileData);
-        }
-
-        // Прогресс
-        const { data: progressData } = await supabase
-          .from("progress")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("updated_at", { ascending: false });
-          
-        if (progressData && isMounted) setProgress(progressData);
-
-        // Достижения
-        const { data: userAchievements, error: achError } = await supabase
-          .from("user_achievements")
-          .select("*, achievements(title, description, icon)")
-          .eq("user_id", user.id)
-          .order("earned_at", { ascending: false });
-
-        if (!achError && userAchievements && isMounted) {
-          setAchievements(
-            userAchievements.map((a: any) => ({
-              id: a.achievement_id,
-              title: a.achievements.title,
-              description: a.achievements.description,
-              icon: a.achievements.icon,
-              earned_at: a.earned_at,
-            }))
-          );
-        }
-      } catch (err) {
-        console.error("Ошибка инициализации профиля:", err);
-      } finally {
-        // Гарантируем, что спиннер загрузки исчезнет в любом случае
-        if (isMounted) setLoading(false);
-      }
-    };
-
-    fetchProfileData();
-    
+          paths.push(url);
+          images((old) => ({ ...old, [key]: url }));
+        })
+        .catch(() => {});
     return () => {
-      isMounted = false;
+      live = false;
+      paths.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [navigate]);
-
-  // ---------- Сохранение профиля ----------
-  const handleSave = async () => {
-    if (!profile) return;
-    setSaving(true);
-
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error("Сессия истекла");
-
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Пользователь не найден");
-
-      const { error } = await supabase.from("profiles").upsert(
-        {
-          id: user.id,
-          first_name: profile.first_name,
-          last_name: profile.last_name,
-          class_num: profile.class_num,
-          class_range: profile.class_range,
-          avatar_url: profile.avatar_url,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "id" }
+  }, [id, version]);
+  const name = normalize(draft.handle);
+  const oldName = normalize(profile.handle);
+  const changedName = enabled && !!name && name !== oldName;
+  const nameReady = !changedName || (checked?.name === name && checked.status === 'free');
+  const nameStatus = !enabled || !name ? ''
+    : name === oldName ? 'Твой текущий ник'
+    : !valid(name) ? 'Неверный формат'
+    : checked?.name !== name ? 'Проверяем…'
+    : { free: 'Свободен', taken: 'Занят', error: 'Не удалось проверить. Измени ввод, чтобы повторить.' }[checked.status];
+  useEffect(() => {
+    let live = true;
+    async function load() {
+      const [p, a, b, c, d, e, x] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('first_name,last_name,class_num,class_range,avatar_url')
+          .eq('id', id)
+          .maybeSingle(),
+        supabase.rpc('is_admin'),
+        myProjects(id),
+        supabase.from('progress').select('course_id,percentage').eq('user_id', id),
+        fetchCertificates(),
+        supabase
+          .from('user_achievements')
+          .select('achievement_id,earned_at,achievements(title,description)')
+          .eq('user_id', id)
+          .order('earned_at', { ascending: false }),
+        enabled ? call<typeof defaults>('self').catch(() => null) : defaults,
+      ]);
+      if (!live) return;
+      fail(
+        [
+          p.error && 'Профиль',
+          a.error && 'Роль',
+          b.error && 'Проекты',
+          c.error && 'Обучение',
+          d.error && 'Сертификаты',
+          e.error && 'Достижения',
+          !x && 'Настройки',
+        ].filter(Boolean) as string[],
       );
-      if (error) throw error;
-
-      setToastType("success");
-      setToastMessage("Профиль успешно сохранён!");
-    } catch (err: any) {
-      console.error(err);
-      setToastType("error");
-      setToastMessage(err.message || "Ошибка сохранения профиля!");
-    } finally {
-      setSaving(false);
+      set({
+        ...initial,
+        ...Object.fromEntries(Object.entries(p.data ?? {}).filter(([, v]) => v != null)),
+        ...x,
+      });
+      role(a.data === true);
+      list(b.data ?? []);
+      learn(c.data ?? []);
+      certify(Array.isArray(d.data) ? d.data as LearningCertificate[] : []);
+      award((e.data ?? []) as unknown as Badge[]);
+      wait(false);
     }
-  };
-
-  // ---------- Загрузка аватара ----------
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setAvatarLoading(true);
-
+    load().catch(() => {
+      if (live) {
+        fail(['Профиль']);
+        wait(false);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [id]);
+  useEffect(() => {
+    if (!changedName || !valid(name)) return;
+    let live = true;
+    const timer = setTimeout(() => {
+      call<boolean>('available', { name })
+        .then((ok) => { if (live) setChecked({ name, status: ok ? 'free' : 'taken' }); })
+        .catch(() => { if (live) setChecked({ name, status: 'error' }); });
+    }, 1000);
+    return () => { live = false; clearTimeout(timer); };
+  }, [changedName, name]);
+  const open = useCallback((mode: boolean) => {
+    modal.current?.querySelectorAll<HTMLInputElement>('input[type=file]').forEach((el) => (el.value = ''));
+    choose({});
+    setChecked(undefined);
+    edit(profile);
+    notify('');
+    privateMode(mode);
+    if (modal.current && !modal.current.open) modal.current.showModal();
+  }, [profile]);
+  useEffect(() => {
+    if (settingsHint !== 'invitations' && settingsHint !== 'username' && settingsHint !== 'directory') { openedSettingsHint.current = ''; return; }
+    if (busy) return;
+    const key = location.key + ':' + settingsHint;
+    if (openedSettingsHint.current === key) return;
+    openedSettingsHint.current = key;
+    open(settingsHint !== 'username');
+  }, [busy, settingsHint, open, location.key]);
+  useEffect(() => {
+    if (busy || !modal.current?.open) return;
+    if (settingsHint === 'invitations' && settings) invitationCheckbox.current?.focus();
+    if (settingsHint === 'username' && !settings) handleInput.current?.focus();
+    if (settingsHint === 'directory' && settings) modal.current?.querySelector<HTMLInputElement>('#edu-profile-discover')?.focus();
+  }, [busy, settingsHint, settings, location.key]);
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!nameReady || saving) return;
+    save(true);
+    notify('');
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) throw new Error("Сессия истекла");
-
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Пользователь не найден");
-
-      if (!file.type.startsWith("image/"))
-        throw new Error("Можно загружать только изображения");
-
-      const fileExt = file.name.split(".").pop();
-      const fileName = `${user.id}-${Date.now()}.${fileExt}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from("avatars")
-        .upload(fileName, file, { upsert: true });
-      if (uploadError) throw uploadError;
-
-      const { data } = supabase.storage.from("avatars").getPublicUrl(fileName);
-      if (!data?.publicUrl) throw new Error("Не удалось получить публичный URL");
-
-      await supabase
-        .from("profiles")
-        .upsert({ id: user.id, avatar_url: data.publicUrl }, { onConflict: "id" });
-        
-      setProfile((prev) =>
-        prev ? { ...prev, avatar_url: data.publicUrl } : prev
-      );
-
-      setToastType("success");
-      setToastMessage("Аватар успешно обновлён");
-    } catch (err: any) {
-      setToastType("error");
-      setToastMessage(
-        "Ошибка загрузки аватара: " + (err.message || "неизвестная ошибка")
-      );
+      const { first_name, last_name, class_num, class_range } = draft;
+      const base = { first_name: first_name.trim(), last_name: last_name.trim(), class_num, class_range };
+      if (enabled) {
+        await call('save', {
+          ...base,
+          handle: name,
+          bio: draft.bio,
+          interests: draft.interests,
+          discover: draft.discover,
+          share_profile: draft.share_profile,
+          messages: draft.messages,
+          invites: draft.invites,
+          alerts: draft.alerts,
+        });
+      } else {
+        const { error } = await supabase
+          .from('profiles')
+          .upsert({ id, ...base, updated_at: new Date().toISOString() }, { onConflict: 'id' })
+          .select('id')
+          .single();
+        if (error) throw Error('Не удалось сохранить профиль.');
+      }
+      if (media) {
+        for (const k of ['avatar', 'cover'] as const)
+          if (files[k])
+            try {
+              await upload(files[k], id, k);
+              if (k === 'avatar') window.dispatchEvent(new Event('edu-avatar-changed'));
+            } catch {
+              notify('Поля сохранены, но не удалось обновить фото. Повторите загрузку.');
+              set({ ...draft, ...base, handle: name });
+              bump((v) => v + 1);
+              return;
+            }
+        bump((v) => v + 1);
+      }
+      set({ ...draft, ...base, handle: name });
+      modal.current?.close();
+      notify('Изменения сохранены');
+    } catch (err) {
+      notify((err as Error).message);
     } finally {
-      setAvatarLoading(false);
+      save(false);
     }
-  };
-
-  const handleBackToMenu = () => navigate("/");
-
-  if (loading) return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-white">
-      <div className="text-center">
-        <div className="w-20 h-20 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-        <p className="text-gray-700 text-lg">Загружаем ваш профиль...</p>
-      </div>
-    </div>
+  }
+  const [avatarFailed, markAvatarFailed] = useState('');
+  const avatar = urls.avatar || (profile.avatar_url?.startsWith('https://') ? profile.avatar_url : '');
+  const full = [profile.first_name, profile.last_name].filter(Boolean).join(' ');
+  const locked = errors.includes('Профиль') || errors.includes('Настройки');
+  const projectBlock = (
+    <section className="sheet portfolio-block cabinet-action-card study-showcase">
+      <CabinetCardHeading icon={<FolderKanban size={21}/>}>Мои проекты</CabinetCardHeading>
+      {projects.map((p) => (
+        <Link className="featured-project portfolio-project-compact" key={p.id} to={'/projects/' + p.id}>
+          <ProjectCoverImage id={p.id}/>
+          <div><b>{p.title}</b><p>{p.owner_id === id ? 'Руководитель' : 'Участник'}</p></div>
+        </Link>
+      ))}
+      {!projects.length && !errors.includes('Проекты') && <p>Проектов пока нет.</p>}
+      <footer><Link to="/projects">Все проекты <ArrowRight size={17} aria-hidden="true"/></Link></footer>
+    </section>
   );
-  
-  if (!profile) return null;
-
-  const classOptions =
-    profile.class_range === "1-8"
-      ? Array.from({ length: 8 }, (_, i) => i + 1)
-      : Array.from({ length: 4 }, (_, i) => i + 8);
-
+  const awards = (
+    <section className="sheet portfolio-block portfolio-awards" id="portfolio-awards-heading" tabIndex={-1} aria-label="Достижения">
+      <CabinetCardHeading icon={<Award size={21}/>}>Достижения</CabinetCardHeading>
+      <div className="portfolio-award-list">
+      {badges.map(
+        (b, i) =>
+          b.achievements && (
+            <div className={'portfolio-award' + (String(b.achievement_id) === linkedAchievement ? ' edu-linked-award' : '')} id={'achievement-' + b.achievement_id}
+              tabIndex={String(b.achievement_id) === linkedAchievement ? -1 : undefined} aria-label={b.achievements?.title} key={i}>
+              <span className="portfolio-award-icon"><Award size={23} aria-hidden="true" /></span>
+              <div>
+                <b>{b.achievements.title}</b>
+                <p>{b.achievements.description}</p>
+              </div>
+              <time>{new Date(b.earned_at).toLocaleDateString('ru')}</time>
+            </div>
+          ),
+      )}
+      {!badges.length && !errors.includes('Достижения') && <p>Здесь появятся полученные награды.</p>}
+    </div>
+    </section>
+  );
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-yellow-50 py-10 px-4">
-      <div className="max-w-3xl mx-auto">
-        {toastMessage && (
-          <Toast
-            message={toastMessage}
-            type={toastType}
-            onClose={() => setToastMessage(null)}
-          />
-        )}
-
-        {/* Основная карточка профиля */}
-        <div className="bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl border border-yellow-100 overflow-hidden">
-          {/* Верхний градиентный акцент */}
-          <div className="h-2 bg-gradient-to-r from-yellow-400 via-yellow-500 to-yellow-600"></div>
-          
-          <div className="p-8">
-            {/* Аватар и имя */}
-            <div className="flex flex-col items-center mb-8">
-              <div className="relative mb-4">
-                {avatarLoading ? (
-                  <div className="w-32 h-32 rounded-full bg-gray-200 animate-pulse flex items-center justify-center">
-                    <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
+    <main className="connected portfolio portfolio-personal">
+      <div className="wrap">
+        {busy ? (
+          <p className="portfolio-loading" role="status">Загружаем портфолио…</p>
+        ) : (
+          <>
+            <header className="portfolio-hero" style={urls.cover ? {backgroundImage:'linear-gradient(90deg,#fffdf8 0%,#fffdf8 44%,#fffdf8ed 65%,#fffdf898 100%),url('+urls.cover+')'} : undefined}>
+              <div className="portfolio-hero-content">
+                <p className="portfolio-eyebrow"><BookOpen size={16} aria-hidden="true"/> Личный профиль</p>
+                <div className="portfolio-id">
+                  {avatar && avatarFailed!==avatar ? (
+                    <img className="portfolio-avatar" src={avatar} alt="" referrerPolicy="no-referrer" onError={()=>markAvatarFailed(avatar)}/>
+                  ) : (
+                    <div className="portfolio-avatar" aria-hidden="true">{[profile.first_name,profile.last_name].map(word=>word.trim()[0]||'').join('').toUpperCase() || <UserRound size={40}/>}</div>
+                  )}
+                  <div>
+                    <div className="portfolio-role">{admin ? 'Администратор' : profile.verified || 'Личный профиль'}</div>
+                    <h1>{full || 'Мой профиль'}</h1>
+                    {profile.handle ? <span className="edu-profile-handle">@{profile.handle}</span> :
+                      enabled ? <button className="portfolio-handle-link" disabled={locked} onClick={()=>open(false)}>Выбрать юзернейм <ArrowRight size={15}/></button> :
+                      <span className="edu-profile-handle">Юзернейм пока не задан</span>}
                   </div>
-                ) : (
-                  <>
-                    <img
-                      src={profile.avatar_url || "https://via.placeholder.com/150"}
-                      alt="Avatar"
-                      className="w-32 h-32 rounded-full object-cover ring-4 ring-yellow-300 ring-offset-2 ring-offset-white shadow-xl"
-                    />
-                    <label className="absolute bottom-0 right-0 bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 text-white rounded-full p-3 cursor-pointer shadow-lg transform hover:scale-110 transition-all duration-200">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleAvatarUpload}
-                      />
-                      <Camera className="w-5 h-5" />
-                    </label>
-                  </>
-                )}
+                </div>
               </div>
-              
-              <h1 className="text-3xl font-bold text-gray-800 mb-1">
-                {profile.first_name} {profile.last_name}
-              </h1>
-              <p className="text-yellow-600 font-medium flex items-center gap-1">
-                <Sparkles className="w-4 h-4" />
-                {profile.class_num} класс
-              </p>
-            </div>
-
-            {/* Поля ввода */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">Имя</label>
-                <input
-                  type="text"
-                  value={profile.first_name}
-                  onChange={(e) =>
-                    setProfile((p) => p && { ...p, first_name: e.target.value })
-                  }
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition"
-                  placeholder="Имя"
-                />
+              <div className="portfolio-account">
+              <div className="portfolio-hero-actions">
+                <button className="action" disabled={locked} onClick={()=>open(false)}><Pencil size={17}/>Редактировать профиль</button>
+                <button ref={settingsButton} className="subtle" disabled={locked} aria-label="Настройки аккаунта" onClick={()=>open(true)}><Settings size={19}/></button>
+                {admin && <Link className="subtle" to="/admin/users">Управление <ChevronRight size={17}/></Link>}
+              </div></div>
+            </header>
+            {tab===0 && <section className="portfolio-next" aria-labelledby="portfolio-next-title">
+              <span className="portfolio-next__mark"><GraduationCap size={23} aria-hidden="true"/></span>
+              <div><h2 id="portfolio-next-title">Продолжить обучение</h2><p>Откройте свои курсы и материалы в кабинете.</p></div>
+              <Link to="/cabinet#courses">К моим курсам <ArrowRight size={17} aria-hidden="true"/></Link>
+            </section>}
+            {tab===0 && id && !locked && <CompetitionXP key={id} overview/>}
+            <nav className="tabs portfolio-tabs" aria-label="Портфолио">
+              {tabs.map((t, i) => (
+                <button key={t} aria-current={tab === i || undefined} onClick={() => select(i)}>
+                  {t}
+                </button>
+              ))}
+            </nav>
+            {!!errors.length && <p role="alert">Не удалось загрузить — {errors.join(', ')}</p>}
+            {message && !modal.current?.open && <p role="status">{message}</p>}
+            {tab === 0 ? (
+              <div className="portfolio-overview">
+                <div className="portfolio-grid">
+                  <div>{projectBlock}{awards}</div>
+                  <aside className="portfolio-sidebar">
+                    <section className="sheet portfolio-block">
+                      <div className="portfolio-section-title"><span><UserRound size={21}/></span><div><h2>О себе</h2></div></div>
+                      <p>{profile.bio || 'Описание пока не заполнено.'}</p>
+                      <h3>Образовательные интересы</h3>
+                      <p>{profile.interests || 'Интересы пока не указаны.'}</p>
+                    </section>
+                  </aside>
+                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-600 mb-1">Фамилия</label>
-                <input
-                  type="text"
-                  value={profile.last_name}
-                  onChange={(e) =>
-                    setProfile((p) => p && { ...p, last_name: e.target.value })
-                  }
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition"
-                  placeholder="Фамилия"
-                />
-              </div>
-            </div>
-
-            {/* Переключатель классов */}
-            <div className="mb-6 p-4 bg-yellow-50/50 rounded-xl border border-yellow-100">
-              <p className="text-sm font-medium text-gray-700 mb-3">Диапазон классов</p>
-              <div className="flex items-center justify-between">
-                <span className={`text-sm ${profile.class_range === "1-8" ? "text-yellow-600 font-bold" : "text-gray-400"}`}>1–8</span>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="sr-only peer"
-                    checked={profile.class_range === "8-11"}
-                    onChange={() =>
-                      setProfile((p) =>
-                        p && {
-                          ...p,
-                          class_range: p.class_range === "1-8" ? "8-11" : "1-8",
-                          class_num: p.class_range === "1-8" ? 8 : 1,
+            ) : tab === 2 ? (
+              projectBlock
+            ) : tab === 3 ? (
+              awards
+            ) : tab === 5 ? (
+              id && !locked ? <CompetitionXP key={id} showHistory/> : null
+            ) : (
+              <section className="sheet portfolio-block">
+                <div className="portfolio-section-title"><span>{tab===4?<FileText size={21}/>:<GraduationCap size={21}/>}</span><div><small>{tab===4?'Документы':'Учебная история'}</small><h2>{tabs[tab]}</h2></div></div>
+                {tab === 4 ? <>
+                  <p>Для проверенных сервером результатов доступен PDF. Старые результаты оставлены в истории.</p>
+                  {certs.map(r => {
+                    const course = r.course_name || courses.find(c => String(c.id) === String(r.course_id))?.title || 'Курс';
+                    return <div key={r.course_id} className="portfolio-certificate">
+                      <span className="portfolio-certificate-icon"><BadgeCheck size={23} aria-hidden="true"/></span>
+                      <div><strong>{course}</strong><p className="note">{Number.isFinite(Date.parse(r.completed_at)) ? new Date(r.completed_at).toLocaleDateString('ru-RU') : 'Дата не указана'} · {r.percentage}%</p></div>
+                      {!r.certificate_id ? <small className="note">Историческая запись, не подтверждена сервером</small> : <button type="button" className="subtle" disabled={!!certificateBusy} onClick={async () => {
+                        downloading(String(r.course_id)); notify('');
+                        try {
+                          const record=await getIssuedCertificate(r.course_id);
+                          await downloadCourseCertificate(id, r.course_id, record.holder_name||'Участник',record.course_name,record);
                         }
-                      )
-                    }
-                  />
-                  <div className="w-14 h-7 bg-gray-300 rounded-full peer peer-checked:bg-gradient-to-r peer-checked:from-yellow-500 peer-checked:to-yellow-600 transition-all"></div>
-                  <div className="absolute left-1 top-1 bg-white w-5 h-5 rounded-full shadow transition-transform peer-checked:translate-x-7"></div>
-                </label>
-                <span className={`text-sm ${profile.class_range === "8-11" ? "text-yellow-600 font-bold" : "text-gray-400"}`}>8–11</span>
-              </div>
-            </div>
-
-            {/* Выбор класса */}
-            <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-600 mb-1">Класс</label>
-              <select
-                value={profile.class_num}
-                onChange={(e) =>
-                  setProfile((p) => p && { ...p, class_num: Number(e.target.value) })
-                }
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition"
-              >
-                {classOptions.map((num) => (
-                  <option key={num} value={num} className="bg-white">
-                    {num} класс
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Кнопки */}
-            <div className="flex gap-4 mb-8">
-              <button
-                onClick={handleSave}
-                disabled={saving}
-                className="flex-1 bg-gradient-to-r from-yellow-500 to-yellow-600 hover:from-yellow-600 hover:to-yellow-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-yellow-500/30 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {saving ? "Сохранение..." : "Сохранить изменения"}
-              </button>
-              <button
-                onClick={handleBackToMenu}
-                className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-3 px-4 rounded-xl border border-gray-300 hover:border-gray-400 transition-all duration-200"
-              >
-                Главное меню
-              </button>
-            </div>
-
-            {/* Прогресс */}
-            <div className="mb-8">
-              <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <BookOpen className="text-yellow-600" />
-                Прогресс по курсам
-              </h2>
-              {progress.length === 0 ? (
-                <div className="bg-yellow-50/50 rounded-xl p-8 text-center border border-yellow-100">
-                  <TrendingUp className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-                  <p className="text-gray-500">Пока нет данных о прогрессе</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {progress.map((p) => (
-                    <div
-                      key={p.course_id}
-                      className="bg-white rounded-xl p-4 border border-gray-200 hover:border-yellow-400 transition-all duration-200 group shadow-sm"
-                    >
-                      <div className="flex justify-between items-start mb-2">
-                        <h3 className="font-semibold text-gray-800 group-hover:text-yellow-600 transition">
-                          {courseTitleMap.get(+p.course_id) || `Курс ${p.course_id}`}
-                        </h3>
-                        <span className="text-sm text-yellow-600 font-bold">{p.percentage}%</span>
-                      </div>
-                      <div className="flex justify-between text-sm text-gray-500 mb-2">
-                        <span>Баллы: {p.score}/{p.total}</span>
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {new Date(p.updated_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-full transition-all duration-500"
-                          style={{ width: `${p.percentage}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Достижения */}
-            <div>
-              <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                <Award className="text-yellow-600" />
-                Достижения
-              </h2>
-              {achievements.length === 0 ? (
-                <div className="bg-yellow-50/50 rounded-xl p-8 text-center border border-yellow-100">
-                  <Award className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-                  <p className="text-gray-500">Пока нет достижений</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                  {achievements.map((a, index) => {
-                    const IconComponent = (LucideIcons as any)[a.icon] || LucideIcons.Award;
-                    return (
-                      <div
-                        key={a.id}
-                        style={{ animationDelay: `${index * 0.1}s` }}
-                        className="bg-gradient-to-br from-yellow-50 to-white rounded-xl p-4 border border-yellow-200 hover:border-yellow-400 transition-all duration-200 group animate-fadeIn shadow-sm"
-                      >
-                        <div className="flex flex-col items-center text-center">
-                          <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center mb-3 group-hover:scale-110 transition">
-                            <IconComponent className="w-6 h-6 text-yellow-600" />
-                          </div>
-                          <p className="font-semibold text-gray-800 text-sm mb-1">{a.title}</p>
-                          <p className="text-xs text-gray-600">{a.description}</p>
-                          <p className="text-[10px] text-yellow-600/70 mt-2">
-                            {new Date(a.earned_at).toLocaleDateString()}
-                          </p>
-                        </div>
-                      </div>
-                    );
+                        catch (error) { notify(error instanceof Error ? error.message : 'Не удалось скачать сертификат.'); }
+                        finally { downloading(''); }
+                      }}><Download size={17} aria-hidden="true" />{certificateBusy === String(r.course_id) ? 'Готовим файл…' : 'Скачать PDF'}</button>}
+                    </div>;
                   })}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+                </> : scores.map((r, i) => (
+                  <div key={i} className="portfolio-score"><div><strong>{courses.find((c) => String(c.id) === String(r.course_id))?.title || 'Курс'}</strong><b>{r.percentage}%</b></div><progress aria-label="Прогресс курса" max={100} value={r.percentage}/>
+                  </div>
+                ))}
+                {!(tab === 1 ? scores : certs).length && !errors.includes(tabs[tab]) && (
+                  <p>Записей пока нет.</p>
+                )}
+              </section>
+            )}
+          </>
+        )}
       </div>
-    </div>
+      <dialog
+        ref={modal} className="edu-profile-edit"
+        aria-labelledby="portfolio-settings-title"
+        onClose={() => {
+          if (settingsHint !== 'invitations' && settingsHint !== 'username' && settingsHint !== 'directory') return;
+          const updated = new URLSearchParams(profileParams);
+          updated.delete('settings');
+          setProfileParams(updated,{replace:true});
+          settingsButton.current?.focus();
+        }}
+        onCancel={(e) => {
+          if (saving) e.preventDefault();
+        }}
+      >
+        <form onSubmit={submit}>
+          <p className="edu-profile-edit-kicker">Личный кабинет · Профиль</p>
+          <h2 id="portfolio-settings-title">{settings ? 'Настройки аккаунта' : 'Редактирование профиля'}</h2>
+          {settings ? (
+            <>
+              <label className="edu-field">
+                Класс
+                <select
+                  value={draft.class_num}
+                  onChange={(e) =>
+                    edit({
+                      ...draft,
+                      class_num: +e.target.value,
+                      class_range: +e.target.value > 8 ? '8-11' : '1-8',
+                    })
+                  }
+                >
+                  {Array.from({ length: 11 }, (_, i) => (
+                    <option key={i}>{i + 1}</option>
+                  ))}
+                </select>
+              </label>
+              {(['discover', 'share_profile', 'messages', 'invites', 'alerts'] as const).map((k, i) => (
+                <label key={k} className="edu-field">
+                  <input
+                    type="checkbox" id={k==='discover'?'edu-profile-discover':undefined}
+                    ref={k === 'invites' ? invitationCheckbox : undefined}
+                    disabled={!enabled}
+                    checked={draft[k]}
+                    onChange={(e) => edit({ ...draft, [k]: e.target.checked })}
+                  />{' '}
+                  {
+                    [
+                      'Разрешить частичный поиск по имени и юзернейму',
+                      'Показывать участникам мои фото, описание и сводку обучения',
+                      'Принимать запросы на общение',
+                      'Принимать приглашения и запросы наставничества',
+                      'Уведомлять о сообщениях',
+                    ][i]
+                  }
+                </label>
+              ))}
+            </>
+          ) : (
+            <>
+              <p className="edu-profile-edit-help">Имя, юзернейм и то, что вы хотите рассказать о себе.</p>
+              {(['first_name', 'last_name', 'handle', 'bio', 'interests'] as const).map((k, i) => (
+                <label key={k} className="edu-field">
+                  {['Имя', 'Фамилия', 'Юзернейм', 'О себе', 'Образовательные интересы'][i]}
+                  {k === 'handle' ? (
+                    <>
+                      <span className="edu-handle-input">
+                        <span aria-hidden="true">@</span>
+                        <input
+                          ref={handleInput} aria-label="Юзернейм"
+                          aria-describedby="edu-handle-rule edu-handle-status"
+                          autoCapitalize="none"
+                          autoComplete="off"
+                          spellCheck={false}
+                          placeholder="username"
+                          disabled={!enabled}
+                          maxLength={25}
+                          value={draft.handle ?? ''}
+                          onChange={(e) => {
+                            const next = e.target.value.replace(/^@+/, '').toLowerCase().slice(0, 24);
+                            if (normalize(next) !== name) setChecked(undefined);
+                            edit({ ...draft, handle: next });
+                          }}
+                        />
+                      </span>
+                      <span id="edu-handle-rule">3–24 латинских буквы, цифры или _</span>
+                      <span id="edu-handle-status" role="status" aria-live="polite">{nameStatus}</span>
+                    </>
+                  ) : (
+                    <input
+                      disabled={i > 2 && !enabled}
+                      required={i === 0}
+                      maxLength={i > 2 ? 400 : 70}
+                      value={draft[k] ?? ''}
+                      onChange={(e) => edit({ ...draft, [k]: e.target.value })}
+                    />
+                  )}
+                </label>
+              ))}
+              {media ? (
+                ['avatar', 'cover'].map((k) => (
+                  <label key={k} className="edu-field">
+                    {k === 'avatar' ? 'Аватар' : 'Обложка'} · до 8 МБ
+                    <input
+                      type="file"
+                      accept="image/webp,image/png,image/jpeg"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) choose({ ...files, [k]: file });
+                      }}
+                    />
+                  </label>
+                ))
+              ) : (
+                <p className="note">Загрузка фото и обложки отключена до проверки прав хранилища.</p>
+              )}
+            </>
+          )}
+          {!enabled && (
+            <p className="note">
+              Для расширенных настроек и юзернейма требуется подключение серверного модуля.
+            </p>
+          )}
+          <p role="status">{message}</p>
+          <div className="actions">
+            <button
+              className="action"
+              disabled={saving || !nameReady}
+            >
+              Сохранить
+            </button>
+            <button
+              type="button"
+              className="subtle"
+              disabled={saving}
+              onClick={() => {
+                notify('');
+                modal.current?.close();
+              }}
+            >
+              Отмена
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </main>
   );
-};
-
-export default Profile;
+}

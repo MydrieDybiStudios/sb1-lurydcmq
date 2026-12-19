@@ -1,0 +1,7 @@
+.teacher-chat-links{padding:1rem;margin:0 0 1rem;border:1px solid #dbe5ed;border-radius:.8rem;background:#f0f5f9}
+.teacher-chat-links h3{display:flex;gap:.5rem;align-items:center;font-size:1rem;font-weight:750}
+.teacher-chat-links ul{margin:.5rem 0 0;display:grid;gap:.45rem}
+.teacher-chat-links a,.teacher-chat-page header a{text-decoration:underline;font-weight:750}
+.teacher-chat-page>header{padding:.75rem 1rem}
+.teacher-chat-page .teacher-chat-thread{display:grid;grid-template-columns:minmax(0,1fr)}
+.teacher-chat-page .teacher-chat-thread .correspondence{min-width:0}

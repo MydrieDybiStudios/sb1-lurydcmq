@@ -1,0 +1,17 @@
+
+:where(select:not([multiple]):not([size])){border-radius:9px;line-height:1.35}
+:where(select):focus-visible{outline:2px solid #a97127;outline-offset:3px}
+@supports selector(::picker(select)){
+ :where(select:not([multiple]):not([size])),:where(select:not([multiple]):not([size]))::picker(select){appearance:base-select}
+ :where(select:not([multiple]):not([size]))::picker(select){margin-block:6px;min-inline-size:anchor-size(width);max-inline-size:min(32rem,calc(100vw - 24px));max-block-size:min(20rem,50dvh);padding:5px;border:1px solid #ded0ba;border-radius:12px;background:#fffaf0;color:#33271a;box-shadow:0 12px 32px #281e1833;overscroll-behavior:contain;font:inherit}
+ :where(select:not([multiple]):not([size]))::picker-icon{color:currentColor;transition:rotate .15s}
+ :where(select:not([multiple]):not([size])):open::picker-icon{rotate:180deg}
+ :where(select:not([multiple]):not([size])) option{font:inherit;color:#35271b;background:#fffaf0;min-block-size:40px;padding:8px 10px;border:1px solid transparent;border-radius:7px;align-items:center;gap:7px;white-space:normal}
+ :where(select:not([multiple]):not([size])) option:is(:hover,:focus-visible){background:#f5e6cd;color:#35271b;outline:1px solid #c08c47;outline-offset:-1px}
+ :where(select:not([multiple]):not([size])) option:checked{background:#f3deb7;border-color:#d4ae70}
+ :where(select:not([multiple]):not([size])) option::checkmark{color:#764817;order:1;margin-inline-start:auto}
+ :where(select:not([multiple]):not([size])) option:disabled{color:#777066}
+ @media(prefers-reduced-motion:reduce){:where(select)::picker-icon{transition:none}}
+}
+
+@supports selector(select::picker-icon){select:not([multiple]):not([size]){box-sizing:border-box;align-items:center;gap:.65rem;min-inline-size:0}select:not([multiple]):not([size])::picker-icon{margin:0 0 0 auto;inline-size:1em;flex:0 0 1em;align-self:center;line-height:1;transform-origin:center;rotate:none}select:not([multiple]):not([size]):open::picker-icon{rotate:none}.edu-profile-edit .edu-field select{max-inline-size:100%;inline-size:100%;min-block-size:42px;padding-block:8px;padding-inline:12px;line-height:1.45}}

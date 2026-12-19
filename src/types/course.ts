@@ -15,12 +15,14 @@ export interface Test {
 }
 
 export interface Course {
+  key?: string;
   id: number;
   title: string;
   description: string;
   icon?: string;
   lessons: Lesson[];
   test: Test;
+  assessed?: boolean;
   directions: string[]; // массив идентификаторов направлений, для которых подходит курс
   videoUrl?: string;
 }

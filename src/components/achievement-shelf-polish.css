@@ -1,0 +1,15 @@
+
+.edu-award-shelf--collection{padding:clamp(.9rem,2vw,1.35rem);background:linear-gradient(145deg,#eef3f6,#fbfbf8 66%);border:1px solid #cdd9e0;border-radius:1rem}
+.edu-award-shelf__heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.55rem;margin:0 0 .85rem;color:#203d51}
+.edu-award-shelf__heading p{font-size:.71rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800;margin:0 0 .2rem}
+.edu-award-shelf__heading h3{font-size:clamp(1rem,2vw,1.3rem);font-weight:820;margin:0}
+.edu-award-shelf__heading>span{display:inline-flex;align-items:baseline;padding:.4rem .6rem;background:#e1ebf1;border-radius:.6rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.edu-award-shelf__heading>span strong{font-size:1.18rem}.edu-award-shelf__heading>span small{margin-left:.25rem;color:#4c6271}
+.edu-award-shelf--collection .edu-award-shelf__empty{display:flex;align-items:flex-start;gap:.62rem;padding:.8rem;border:1px dashed #aebfcb;border-radius:.7rem;color:#294459;background:#f8fafb}
+.edu-award-shelf--collection .edu-award-shelf__empty svg{flex:none;color:#685322}
+.edu-award-shelf--collection .edu-award-shelf__empty p{margin:.2rem 0 0;font-size:.86rem;color:#476376}
+.edu-award-shelf--collection .edu-award-shelf__earned{margin-top:.3rem}
+.edu-award-shelf--collection .edu-medal-card[data-earned] button{border-radius:.85rem}
+.edu-award-shelf--collection .edu-award-shelf__actions{margin-top:.75rem}
+
+.edu-award-shelf--collection{background:#fff;border-color:#d8ddde}.edu-award-shelf__heading{color:#23313b}.edu-award-shelf__heading>span{background:#f4eee2}.edu-award-shelf--collection .edu-award-shelf__empty{background:#faf9f6;border-color:#d9d4c9}

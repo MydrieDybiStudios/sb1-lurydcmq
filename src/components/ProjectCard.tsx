@@ -1,27 +1,20 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { teamIds, type Project } from '../lib/projects';
+import { Link } from 'react-router-dom';
 import { Calendar, Users } from 'lucide-react';
+import {ProjectCoverImage} from './ProjectCoverMedia';
 
-interface ProjectCardProps {
-  project: {
-    id: string;
-    title: string;
-    description: string;
-    created_at: string;
-    members?: { user_id: string }[];
-  };
-}
+const ProjectCard: React.FC<{project:Project}> = ({ project }) => {
 
-const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
-  const navigate = useNavigate();
 
   const createdDate = new Date(project.created_at).toLocaleDateString('ru-RU');
 
   return (
-    <div
-      onClick={() => navigate(`/projects/${project.id}`)}
+    <Link
+      to={`/projects/${project.id}`}
       className="bg-white rounded-xl shadow-md hover:shadow-xl transition cursor-pointer overflow-hidden border border-gray-200"
     >
+      <ProjectCoverImage id={project.id} className="project-card-cover"/>
       <div className="p-6">
         <h3 className="text-xl font-bold text-gray-800 mb-2 line-clamp-1">{project.title}</h3>
         <p className="text-gray-600 mb-4 line-clamp-2">{project.description || 'Нет описания'}</p>
@@ -32,11 +25,11 @@ const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
           </div>
           <div className="flex items-center gap-1">
             <Users className="w-4 h-4" />
-            {project.members?.length || 0} участников
+            Участники · {teamIds(project).length}
           </div>
         </div>
       </div>
-    </div>
+    </Link>
   );
 };
 

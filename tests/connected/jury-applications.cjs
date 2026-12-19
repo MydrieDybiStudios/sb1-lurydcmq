@@ -1,0 +1,145 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{PGlite}=require('@electric-sql/pglite');
+(async()=>{
+ const db=new PGlite();
+ const ids=Array.from({length:13},()=>crypto.randomUUID());
+ const [admin,owner,judgeA,judgeB,outsider,p1,p2,p3,p4,p5,f1,f2,p6]=ids;
+ const set=who=>db.exec("reset role; set qa.uid='"+who+"'; set role authenticated;");
+ const rpc=async(op,p={})=>(await db.query('select public.edu_competition($1,$2) as result',[op,JSON.stringify(p)])).rows[0].result;
+ try{
+ await db.exec(`
+ create role authenticated; create role anon; create role service_role; create schema auth; create schema storage; create schema edu;
+ create function auth.uid() returns uuid language sql as $$select nullif(current_setting('qa.uid',true),'')::uuid$$;
+ create function public.is_admin() returns boolean language sql as $$select auth.uid()='${admin}'$$;
+ create function edu.allowed(uuid) returns boolean language sql as $$select $1 is not null$$;
+ create function edu.project_publication_ready(uuid,text default null) returns boolean language sql as $$select false$$;
+ create table auth.users(id uuid primary key);
+ create table public.projects(id uuid primary key,owner_id uuid,title text);
+ create table public.project_members(project_id uuid,user_id uuid,role text);
+ create table public.project_files(id uuid primary key,project_id uuid,file_name text,file_url text);
+ create table edu.project_defense(project uuid primary key,state text);
+ create table edu.defense_plans(project uuid primary key,graded timestamptz,earned int,maximum int);
+ create table edu.people(uid uuid primary key,discover boolean,messages boolean,handle text);
+ create table edu.blocks(uid uuid,target uuid);
+ create table edu.notes(uid uuid,title text,link text);
+ create table edu.audit(actor uuid,target uuid,action text,reason text);
+ create table edu.xp_spy(person uuid,season uuid,place int,primary key(person,season));
+ create function edu.xp_contest_award(uuid,uuid,int) returns boolean language plpgsql as $$
+ begin insert into edu.xp_spy values($1,$2,$3); return true; end $$;
+ create table storage.objects(bucket_id text,name text);
+ create function storage.allow_only_operation(text) returns boolean language sql as $$select current_setting('qa.storage',true)=$1$$;
+ create function public.edu_media_access(text,boolean) returns boolean language sql as $$select false$$;
+ create function edu.can_download_defense_file(text) returns boolean language sql as $$select false$$;
+ alter table storage.objects enable row level security;
+ create policy edu_guard_read on storage.objects as restrictive for select using(false);
+ grant usage on schema storage,edu,auth to authenticated;
+ grant select on storage.objects to authenticated;
+ insert into auth.users values('${admin}'),('${owner}'),('${judgeA}'),('${judgeB}'),('${outsider}');
+ insert into public.projects values('${p1}','${owner}','Geological model one'),('${p2}','${owner}','Geological model two'),
+ ('${p3}','${owner}','Geological model three'),('${p4}','${owner}','Geological model four'),
+ ('${p5}','${owner}','Geological model five'),('${p6}','${judgeA}','Juror team project');
+ insert into public.project_members values('${p1}','${judgeA}','member');
+ insert into edu.people values('${judgeA}',false,false,'jury_alpha'),('${judgeB}',false,false,'jury_beta'),('${admin}',false,false,'jury_admin');
+ insert into public.project_files values('${f1}','${p1}','Report.pdf','project/${p1}/deadbeef.pdf'),
+ ('${f2}','${p1}','Private counterpart.pdf','project/${p1}/aaaaaa.pdf');
+ insert into storage.objects values('edu-private','project/${p1}/deadbeef.pdf'),('edu-private','project/${p1}/aaaaaa.pdf');
+ `);
+ await db.exec(fs.readFileSync('supabase/release/qa_project_competitions.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/release/qa_competition_jury.sql','utf8'));
+ await db.exec(`create table public.profiles(id uuid primary key,role text);insert into public.profiles values('${admin}','admin');`);
+ await db.exec(fs.readFileSync('supabase/release/qa_jury_applications.sql','utf8'));
+ const reason='I teach geology and can review research materials';
+ const claims={organization:'Test Geological College',role_title:'Teacher of geology',work_email:'juror@college.example.edu',proof_url:'https://college.example.edu/people/jury'};
+ const application={...claims,reason,acknowledges_conflicts:true};
+ const apply=()=>rpc('jury_apply',application);
+ const queue=(state)=>rpc('jury_application_queue',{state});
+ await db.exec('set role anon');
+ await assert.rejects(apply(),{code:'42501'});
+ await set(judgeA);
+ assert.equal(await rpc('jury_application'),null);
+ await assert.rejects(rpc('jury_apply',{...application,acknowledges_conflicts:false}),{code:'22023'});
+ await assert.rejects(rpc('jury_apply',{...application,reason:reason+' at private@example.com'}),{code:'22023'});
+ await assert.rejects(rpc('jury_apply',{...application,work_email:'',proof_url:''}),{code:'22023'});
+ await assert.rejects(rpc('jury_apply',{...application,work_email:'not an email',proof_url:''}),{code:'22023'});
+ await assert.rejects(rpc('jury_apply',{...application,proof_url:'http://college.example.edu/people/jury'}),{code:'22023'});
+ await assert.rejects(rpc('jury_apply',{...application,proof_url:'https://user@college.example.edu/x'}),{code:'22023'});
+ await assert.rejects(rpc('jury_apply',{...application,proof_url:'https://127.0.0.1/x'}),{code:'22023'});
+ const a=await apply();
+ assert.equal(a.work_email,claims.work_email);
+ assert.equal(a.proof_url,claims.proof_url);
+ assert.equal(a.verification_note,null);
+ assert.equal(a.state,'pending');
+ assert.equal((await apply()).id,a.id);
+ await assert.rejects(queue('pending'),{code:'42501'});
+ await assert.rejects(db.query('select * from edu.jury_applications'),{code:'42501'});
+ await assert.rejects(db.query("select edu.contest_dispatch_jury('jury_list','{}')"),{code:'42501'});
+ assert.deepEqual(await rpc('jury_list'),[]);
+ await set(judgeB);assert.equal(await rpc('jury_application'),null);
+ const b=await rpc('jury_apply',{...application,work_email:null});
+ assert.equal((await rpc('jury_withdraw')).state,'cancelled');
+ assert.equal((await rpc('jury_withdraw')).id,b.id);
+ await assert.rejects(apply(),{code:'22023'});
+ await set(admin);
+ const adm=await apply();
+ const verified={verification_method:'official_directory',verification_note:'Compared role with the public department directory'};
+ const review=(application_id,decision,comment,fields={})=>rpc('jury_application_review',{application_id,decision,comment,...fields});
+ assert.equal((await queue('pending')).length,2);
+ await assert.rejects(review(adm.id,'approved',undefined,verified),{code:'42501'});
+ await assert.rejects(review(a.id,'rejected','short'),{code:'22023'});
+ await assert.rejects(review(a.id,'approved'),{code:'22023'});
+ await assert.rejects(review(a.id,'approved',undefined,{...verified,verification_note:'short'}),{code:'22023'});
+ await assert.rejects(review(b.id,'approved',undefined,{...verified,verification_method:'work_email_confirmed'}),{code:'22023'});
+ const approved=await review(a.id,'approved',undefined,verified);
+ assert.equal(approved.state,'approved');
+ assert.equal(approved.verification_note,verified.verification_note);
+ assert.ok(approved.verified_at);
+ assert.equal((await review(a.id,'approved',undefined,verified)).verified_at,approved.verified_at);
+ await assert.rejects(review(b.id,'approved',undefined,verified),{code:'40001'});
+ assert.equal((await queue('approved'))[0].handle,'jury_alpha');
+ const now=Date.now();
+ const s=await rpc('season_create',{title:'Testing season',description:'Testing the season application',
+ opens_at:new Date(now-3600000).toISOString(),closes_at:new Date(now+3600000).toISOString(),rubric:[{title:'Quality',max:10}]});
+ await set(judgeA);
+ const own=await rpc('jury_application');
+ assert.equal(own.state,'approved');
+ assert.equal(own.verification_note,null);
+ assert.equal(own.verification_method,null);
+ assert.deepEqual(await rpc('jury_list'),[]);
+ await assert.rejects(rpc('jury_withdraw'),{code:'22023'});
+ assert.equal((await rpc('detail',{season_id:s.id})).can_judge,false);
+ await set(admin);
+ await assert.rejects(rpc('jury_appoint',{season_id:s.id,handle:'jury_beta'}),{code:'42501'});
+ await db.exec('reset role');
+ await db.query('insert into edu.contest_jurors(season,person,appointed_by) values($1,$2,$3)',[s.id,judgeB,admin]);
+ await set(admin);
+ assert.equal((await rpc('jury_appoint',{season_id:s.id,handle:'jury_beta'})).status,'appointed');
+ await rpc('jury_revoke',{season_id:s.id,handle:'jury_beta'});
+ await assert.rejects(rpc('jury_appoint',{season_id:s.id,handle:'jury_beta'}),{code:'42501'});
+ await rpc('jury_appoint',{season_id:s.id,handle:'jury_alpha'});
+ await set(judgeA);
+ assert.equal((await rpc('jury_list'))[0].id,s.id);
+ await set(owner);
+ const privateEntry={season_id:s.id,project_id:p2,goal:'Synthetic private entry without publication approval'};
+ const withoutConsent=await rpc('submit',privateEntry);
+ const explicitNonConsent=await rpc('submit',{...privateEntry,project_id:p3,publish_consent:false});
+ assert.equal(withoutConsent.state,'submitted');
+ assert.equal(explicitNonConsent.publication_consent,false);
+ await set(judgeA);
+ for(const row of [withoutConsent,explicitNonConsent])
+   await rpc('review',{submission_id:row.id,expected_revision:row.revision,decision:'score',scores:[9],comment:'Checked synthetic entry'});
+ await db.exec('reset role');
+ await db.query("update edu.contest_seasons set opens_at=now()-interval '2 hour',closes_at=now()-interval '1 hour' where id=$1",[s.id]);
+ await set(admin);
+ assert.deepEqual(await rpc('publish',{season_id:s.id}),[{place:1,hidden:true},{place:1,hidden:true}]);
+ await db.exec('reset role');
+ assert.equal((await db.query("select count(*)::int n from edu.notes where uid=$1 and link='/competition-jury?view=application'",[judgeA])).rows[0].n,1);
+ assert.equal((await db.query("select count(*)::int n from edu.audit where action='jury_application_approved'")).rows[0].n,1);
+ const evidence=(await db.query("select verified_by,verification_method,verification_note,verified_at from edu.jury_applications where id=$1",[a.id])).rows[0];
+ assert.equal(evidence.verified_by,admin);
+ assert.equal(evidence.verification_note,verified.verification_note);
+ assert.ok(evidence.verified_at);
+ console.log('Jury applications: private authenticated submission, conflict acknowledgement, cancellation, independent review, one notification and approval separate from assignment passed.');
+ } finally{await db.close()}
+})().catch(e=>{console.error(e);process.exitCode=1;});
+
+
+
