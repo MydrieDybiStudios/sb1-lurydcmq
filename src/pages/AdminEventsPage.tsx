@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Edit, Trash2} from 'lucide-react';
+
+import { Plus, Edit, Trash2} from 'lucide-react';
 
 // Тип мероприятия (можно импортировать из общего файла, но продублируем для наглядности)
 interface Event {
@@ -27,11 +27,17 @@ interface Event {
   tags?: string[];
 }
 
+function localTime(value?: string) {
+  if (!value) return '';
+  const date=new Date(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
 const AdminEventsPage: React.FC = () => {
-  const navigate = useNavigate();
+  
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
+  
   const [showForm, setShowForm] = useState(false);
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
   const [formData, setFormData] = useState<Partial<Event>>({
@@ -52,28 +58,14 @@ const AdminEventsPage: React.FC = () => {
     cover_image_url: '',
   });
 
-  // Проверка прав администратора
-  useEffect(() => {
-    const checkAdmin = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        navigate('/');
-        return;
-      }
-      const { data } = await supabase.rpc('is_admin');
-      setIsAdmin(!!data);
-      if (!data) navigate('/');
-    };
-    checkAdmin();
-  }, [navigate]);
-
-  // Загрузка списка мероприятий
+  // Access is checked by Administration before the outlet is mounted.
+ const [loadError,fail]=useState(false)
   const fetchEvents = async () => {
     setLoading(true);
-    const { data } = await supabase
+    fail(false);const { data,error } = await supabase
       .from('events')
       .select('*')
-      .order('start_time', { ascending: true });
+      .order('start_time', { ascending: true }).abortSignal(AbortSignal.timeout(15000));fail(!!error);
     setEvents(data || []);
     setLoading(false);
   };
@@ -96,52 +88,37 @@ const AdminEventsPage: React.FC = () => {
   };
 
   // Сохранение мероприятия (создание или обновление)
+  const [saving,setSaving]=useState(false);
+  const [saveError,setSaveError]=useState('');
   const handleSave = async () => {
-    if (!formData.title || !formData.start_time || !formData.end_time) {
-      alert('Заполните обязательные поля');
-      return;
-    }
-
-    const payload = {
-      ...formData,
-      // Преобразуем пустые строки в null для optional полей
-      speaker_name: formData.speaker_name || null,
-      speaker_position: formData.speaker_position || null,
-      speaker_company: formData.speaker_company || null,
-      platform: formData.platform || null,
-      meeting_url: formData.meeting_url || null,
-      recording_url: null,
-      current_participants: editingEvent ? editingEvent.current_participants : 0,
-      status: 'scheduled',
+    if(saving) return;
+    const {title,start_time,end_time,registration_deadline}=formData;
+    if(!title?.trim() || !start_time || !end_time) return setSaveError('Укажите название и время начала и окончания.');
+    if(new Date(end_time)<=new Date(start_time)) return setSaveError('Окончание должно быть позже начала.');
+    const iso=(value:string,previous?:string)=>previous && value===localTime(previous)?previous:new Date(value).toISOString();
+    const payload={
+      ...formData,title:title.trim(),
+      start_time:iso(start_time,editingEvent?.start_time),
+      end_time:iso(end_time,editingEvent?.end_time),
+      registration_deadline:registration_deadline?iso(registration_deadline,editingEvent?.registration_deadline):null,
+      speaker_name:formData.speaker_name||null,speaker_position:formData.speaker_position||null,
+      speaker_company:formData.speaker_company||null,platform:formData.platform||null,meeting_url:formData.meeting_url||null,
     };
-
-    if (editingEvent) {
-      // Обновление
-      const { error } = await supabase
-        .from('events')
-        .update(payload)
-        .eq('id', editingEvent.id);
-      if (error) {
-        alert('Ошибка при обновлении: ' + error.message);
-      } else {
-        fetchEvents();
-        cancelForm();
-      }
-    } else {
-      // Создание нового
-      const { error } = await supabase
-        .from('events')
-        .insert([payload]);
-      if (error) {
-        alert('Ошибка при создании: ' + error.message);
-      } else {
-        fetchEvents();
-        cancelForm();
-      }
-    }
+    setSaving(true);
+    setSaveError('');
+    try {
+      const events=supabase.from('events');
+      const request=editingEvent ? events.update(payload).eq('id',editingEvent.id)
+        : events.insert({...payload,current_participants:0,status:'scheduled'});
+      const {error}=await request.select('id').single();
+      if(error) throw error;
+      cancelForm();
+      await fetchEvents();
+    } catch {
+      setSaveError('Сохранение не подтверждено. Проверьте доступ и список мероприятий.');
+    } finally { setSaving(false); }
   };
 
-  // Удаление мероприятия
   const handleDelete = async (id: string) => {
     if (!confirm('Вы уверены, что хотите удалить мероприятие? Это действие нельзя отменить.')) return;
     const { error } = await supabase
@@ -157,6 +134,7 @@ const AdminEventsPage: React.FC = () => {
 
   // Отмена формы
   const cancelForm = () => {
+    setSaveError('');
     setShowForm(false);
     setEditingEvent(null);
     setFormData({
@@ -192,31 +170,21 @@ const AdminEventsPage: React.FC = () => {
       meeting_url: event.meeting_url || '',
       event_type: event.event_type,
       max_participants: event.max_participants,
-      start_time: event.start_time.slice(0, 16), // формат для input datetime-local
-      end_time: event.end_time.slice(0, 16),
-      registration_deadline: event.registration_deadline?.slice(0, 16) || '',
+      start_time: localTime(event.start_time), // формат для input datetime-local
+      end_time: localTime(event.end_time),
+      registration_deadline: localTime(event.registration_deadline) || '',
       tags: event.tags || [],
       cover_image_url: event.cover_image_url || '',
     });
     setShowForm(true);
   };
 
-  if (loading) return <div className="p-8 text-center">Загрузка...</div>;
-  if (!isAdmin) return null; // редирект уже сработал
+  if(loadError&&!loading)return <div role='alert' className='sheet'>Не удалось загрузить мероприятия. <button className='action' onClick={fetchEvents}>Повторить</button></div>; if (loading) return <div className="p-8 text-center">Загрузка...</div>;
+  
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-6">
-        {/* Кнопка назад */}
-        <button
-          onClick={() => navigate('/cabinet')}
-          className="flex items-center gap-2 text-gray-600 hover:text-yellow-600 mb-4"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Назад в личный кабинет
-        </button>
-
-        <div className="flex justify-between items-center mb-6">
+    <div>
+      <div className="sheet admin-panel"><div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold text-gray-800">Управление мероприятиями</h1>
           <button
             onClick={() => setShowForm(true)}
@@ -233,9 +201,9 @@ const AdminEventsPage: React.FC = () => {
             <h2 className="text-xl font-bold mb-4">{editingEvent ? 'Редактировать' : 'Новое'} мероприятие</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Основные поля */}
-              <div className="col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Название *</label>
-                <input
+              <div className="md:col-span-2">
+                <label htmlFor="event-field-1" className="block text-sm font-medium text-gray-700 mb-1">Название *</label>
+                <input id="event-field-1"
                   type="text"
                   name="title"
                   value={formData.title}
@@ -244,9 +212,9 @@ const AdminEventsPage: React.FC = () => {
                   required
                 />
               </div>
-              <div className="col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Описание</label>
-                <textarea
+              <div className="md:col-span-2">
+                <label htmlFor="event-field-2" className="block text-sm font-medium text-gray-700 mb-1">Описание</label>
+                <textarea id="event-field-2"
                   name="description"
                   value={formData.description}
                   onChange={handleInputChange}
@@ -257,8 +225,8 @@ const AdminEventsPage: React.FC = () => {
 
               {/* Спикер */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Имя спикера</label>
-                <input
+                <label htmlFor="event-field-3" className="block text-sm font-medium text-gray-700 mb-1">Имя спикера</label>
+                <input id="event-field-3"
                   type="text"
                   name="speaker_name"
                   value={formData.speaker_name}
@@ -267,8 +235,8 @@ const AdminEventsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Должность</label>
-                <input
+                <label htmlFor="event-field-4" className="block text-sm font-medium text-gray-700 mb-1">Должность</label>
+                <input id="event-field-4"
                   type="text"
                   name="speaker_position"
                   value={formData.speaker_position}
@@ -277,8 +245,8 @@ const AdminEventsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Компания</label>
-                <input
+                <label htmlFor="event-field-5" className="block text-sm font-medium text-gray-700 mb-1">Компания</label>
+                <input id="event-field-5"
                   type="text"
                   name="speaker_company"
                   value={formData.speaker_company}
@@ -289,8 +257,8 @@ const AdminEventsPage: React.FC = () => {
 
               {/* Тип и формат */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Тип мероприятия</label>
-                <select
+                <label htmlFor="event-field-6" className="block text-sm font-medium text-gray-700 mb-1">Тип мероприятия</label>
+                <select id="event-field-6"
                   name="event_type"
                   value={formData.event_type}
                   onChange={handleInputChange}
@@ -304,8 +272,8 @@ const AdminEventsPage: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Формат</label>
-                <select
+                <label htmlFor="event-field-7" className="block text-sm font-medium text-gray-700 mb-1">Формат</label>
+                <select id="event-field-7"
                   name="format"
                   value={formData.format}
                   onChange={handleInputChange}
@@ -319,8 +287,8 @@ const AdminEventsPage: React.FC = () => {
 
               {/* Дата и время */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Начало *</label>
-                <input
+                <label htmlFor="event-field-8" className="block text-sm font-medium text-gray-700 mb-1">Начало *</label>
+                <input id="event-field-8"
                   type="datetime-local"
                   name="start_time"
                   value={formData.start_time}
@@ -330,8 +298,8 @@ const AdminEventsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Окончание *</label>
-                <input
+                <label htmlFor="event-field-9" className="block text-sm font-medium text-gray-700 mb-1">Окончание *</label>
+                <input id="event-field-9"
                   type="datetime-local"
                   name="end_time"
                   value={formData.end_time}
@@ -341,8 +309,8 @@ const AdminEventsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Дедлайн регистрации</label>
-                <input
+                <label htmlFor="event-field-10" className="block text-sm font-medium text-gray-700 mb-1">Дедлайн регистрации</label>
+                <input id="event-field-10"
                   type="datetime-local"
                   name="registration_deadline"
                   value={formData.registration_deadline}
@@ -353,8 +321,8 @@ const AdminEventsPage: React.FC = () => {
 
               {/* Платформа и ссылка */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Платформа</label>
-                <input
+                <label htmlFor="event-field-11" className="block text-sm font-medium text-gray-700 mb-1">Платформа</label>
+                <input id="event-field-11"
                   type="text"
                   name="platform"
                   value={formData.platform}
@@ -364,8 +332,8 @@ const AdminEventsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Ссылка на подключение</label>
-                <input
+                <label htmlFor="event-field-12" className="block text-sm font-medium text-gray-700 mb-1">Ссылка на подключение</label>
+                <input id="event-field-12"
                   type="url"
                   name="meeting_url"
                   value={formData.meeting_url}
@@ -377,8 +345,8 @@ const AdminEventsPage: React.FC = () => {
 
               {/* Макс. участников */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Макс. участников</label>
-                <input
+                <label htmlFor="event-field-13" className="block text-sm font-medium text-gray-700 mb-1">Макс. участников</label>
+                <input id="event-field-13"
                   type="number"
                   name="max_participants"
                   value={formData.max_participants}
@@ -389,9 +357,9 @@ const AdminEventsPage: React.FC = () => {
               </div>
 
               {/* Ссылка на обложку */}
-              <div className="col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Ссылка на изображение обложки</label>
-                <input
+              <div className="md:col-span-2">
+                <label htmlFor="event-field-14" className="block text-sm font-medium text-gray-700 mb-1">Ссылка на изображение обложки</label>
+                <input id="event-field-14"
                   type="url"
                   name="cover_image_url"
                   value={formData.cover_image_url}
@@ -402,9 +370,9 @@ const AdminEventsPage: React.FC = () => {
               </div>
 
               {/* Теги */}
-              <div className="col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Теги (через запятую)</label>
-                <input
+              <div className="md:col-span-2">
+                <label htmlFor="event-field-15" className="block text-sm font-medium text-gray-700 mb-1">Теги (через запятую)</label>
+                <input id="event-field-15"
                   type="text"
                   name="tags"
                   value={formData.tags?.join(', ')}
@@ -422,7 +390,9 @@ const AdminEventsPage: React.FC = () => {
               >
                 Отмена
               </button>
+              {saveError && <p role="alert" className="text-red-700">{saveError}</p>}
               <button
+                disabled={saving}
                 onClick={handleSave}
                 className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-black rounded-lg font-medium"
               >
@@ -448,16 +418,16 @@ const AdminEventsPage: React.FC = () => {
             <tbody className="divide-y divide-gray-200">
               {events.map(event => (
                 <tr key={event.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3">{event.title}</td>
-                  <td className="px-4 py-3">{new Date(event.start_time).toLocaleDateString('ru-RU')}</td>
-                  <td className="px-4 py-3">
+                  <td data-name="Название" className="px-4 py-3">{event.title}</td>
+                  <td data-name="Дата" className="px-4 py-3">{new Date(event.start_time).toLocaleDateString('ru-RU')}</td>
+                  <td data-name="Тип" className="px-4 py-3">
                     {event.event_type === 'lecture' ? 'Лекция' :
                      event.event_type === 'webinar' ? 'Вебинар' :
                      event.event_type === 'meeting' ? 'Встреча' :
                      event.event_type === 'excursion' ? 'Экскурсия' : 'Мастер-класс'}
                   </td>
-                  <td className="px-4 py-3">{event.current_participants} / {event.max_participants}</td>
-                  <td className="px-4 py-3">
+                  <td data-name="Участников" className="px-4 py-3">{event.current_participants} / {event.max_participants}</td>
+                  <td data-name="Статус" className="px-4 py-3">
                     <span className={`px-2 py-1 rounded-full text-xs ${
                       event.status === 'scheduled' ? 'bg-green-100 text-green-800' :
                       event.status === 'ongoing' ? 'bg-blue-100 text-blue-800' :
@@ -469,18 +439,18 @@ const AdminEventsPage: React.FC = () => {
                        event.status === 'completed' ? 'Завершено' : 'Отменено'}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td data-name="Действия" className="px-4 py-3">
                     <button
                       onClick={() => editEvent(event)}
                       className="text-blue-600 hover:text-blue-800 mr-3"
-                      title="Редактировать"
+                      aria-label="Редактировать" title="Редактировать"
                     >
                       <Edit className="w-5 h-5" />
                     </button>
                     <button
                       onClick={() => handleDelete(event.id)}
                       className="text-red-600 hover:text-red-800"
-                      title="Удалить"
+                      aria-label="Удалить" title="Удалить"
                     >
                       <Trash2 className="w-5 h-5" />
                     </button>

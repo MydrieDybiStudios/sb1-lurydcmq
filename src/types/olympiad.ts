@@ -58,8 +58,9 @@ export interface OlympiadAttempt {
   started_at: string | null;
   submitted_at: string | null;
   score: number | null;
-  data: any;
+  data: unknown;
   file_url: string | null;
   status: 'started' | 'submitted' | 'graded';
   created_at: string;
 }
+

@@ -1,0 +1,65 @@
+.teacher-office{min-height:100vh;background:#f7f6f2;color:#171e26;font-family:var(--edu-font,"Manrope Variable",sans-serif)}
+.teacher-office header{padding:32px max(5%,(100vw - 1480px)/2) 48px;background:linear-gradient(90deg,#101823f7,#121a25b8 47%,#121a2520),url(/images/section-covers/events.webp) center 52%/cover;color:white}
+.teacher-office header a,.teacher-office article p{display:flex;gap:10px;align-items:center}
+.teacher-office h1{font-size:clamp(34px,5vw,72px);font-weight:650;line-height:1.06;letter-spacing:-.045em;margin:40px 0 14px}
+.teacher-office header p{max-width:52ch;font-size:17px}
+.teacher-office section{width:min(90%,1480px);margin:auto;padding:34px 0 90px}
+.teacher-office h2{font-weight:750;font-size:clamp(24px,3vw,34px);margin-bottom:24px}
+.teacher-office article{border-top:1px solid #cccfd2;display:grid;grid-template-columns:1.1fr 1fr;gap:6%;padding:30px 0;overflow-wrap:anywhere}
+.teacher-office h3{font-size:clamp(21px,2.2vw,32px);font-weight:700;line-height:1.2;margin:9px 0}
+.teacher-office small{color:#315879;font-weight:700;font-size:15px}
+.teacher-office article p,.contest-office p{margin:12px 0;line-height:1.55}
+.contest-office form{display:grid;gap:14px;margin:14px 0 20px;min-width:0}
+.contest-office label{font-size:15px;font-weight:650;display:grid;gap:7px;min-width:0}
+.contest-office :is(input,textarea,select){min-width:0;width:100%;padding:12px;background:#fff;color:#141d29;border:1px solid #bac5cd;border-radius:10px;font-weight:450}
+.contest-office button,.teacher-office [role=alert] button{border-radius:11px;background:#dfeefa;color:#193956;padding:12px 18px;font-weight:700;justify-self:start}
+.teacher-office .contest-office button{background:#ffbd42;color:#181d22}
+.contest-office summary{cursor:pointer;padding:13px 0;font-weight:700}
+.contest-office :focus-visible{outline:3px solid #2976bc;outline-offset:3px}
+@media(max-width:760px){.teacher-office article{grid-template-columns:100%;gap:10px}.teacher-office h1{margin-top:30px}.teacher-office header{padding-bottom:32px}.teacher-office header p{font-size:15px}}
+
+/* Teacher workspace dashboard */
+.teacher-office{--teacher-paper:#fff;--teacher-line:#dce3e8;--teacher-ink:#203a51}
+.teacher-office header .teacher-office__eyebrow{display:block;margin-top:2.4rem;color:#d9e8f4}
+.teacher-office h1{margin-top:.55rem}
+.teacher-office__eyebrow{font-size:.73rem;letter-spacing:.09em;text-transform:uppercase;font-weight:800;color:#466078}
+.teacher-office__heading{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.15rem}
+.teacher-office__heading h2{margin:.3rem 0 0}
+.teacher-office__refresh{border:1px solid var(--teacher-line);border-radius:.65rem;background:#fff;padding:.55rem .8rem;font-weight:750}
+.teacher-office__metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.875rem;margin:0 0 1.4rem}
+.teacher-office__metrics button{text-align:left;display:grid;gap:.15rem;padding:.85rem 1.1rem;border-radius:.9rem;background:var(--teacher-paper);border:1px solid var(--teacher-line);color:var(--teacher-ink)}
+.teacher-office__metrics button[aria-pressed=true]{background:#e8f0f7;border-color:#779ab7}
+.teacher-office__metrics strong{font-size:1.5rem;line-height:1.1}
+.teacher-office__metrics span{font-size:.83rem;overflow-wrap:anywhere}
+.teacher-office__list{display:grid;gap:1rem}
+.teacher-office article.teacher-office__card,.teacher-office__empty{border:1px solid var(--teacher-line);background:var(--teacher-paper);border-radius:1rem;padding:clamp(1rem,2vw,1.65rem)}
+.teacher-office__empty{color:var(--teacher-ink)}
+.teacher-office__card-state{display:flex;flex-wrap:wrap;gap:.45rem .75rem;align-items:center}
+.teacher-office__card-state span{font-size:.73rem;border-radius:999px;background:#e9eff5;color:var(--teacher-ink);font-weight:750;padding:.3rem .6rem}
+.teacher-office__facts{display:flex;flex-wrap:wrap;gap:.65rem;margin-top:1rem;color:#354f64;font-size:.86rem}
+.teacher-office__facts li{display:flex;align-items:center;gap:.4rem}
+.teacher-office__recommendation{min-width:0;background:#f0f5f8;border-radius:.8rem;padding:.7rem 1rem}
+.teacher-office .contest-office button{background:#223f58;color:#fff}
+.teacher-office button:focus-visible,.teacher-office a:focus-visible{outline:2px solid #2e6c99;outline-offset:3px}
+@media(max-width:600px){.teacher-office__metrics{gap:.45rem}.teacher-office__metrics button{padding:.7rem .45rem}.teacher-office__metrics span{font-size:.73rem}}
+
+.teacher-office__overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:0 0 1rem}
+.teacher-office article.teacher-office__brief{display:flex;align-items:flex-start;gap:.75rem;padding:1rem;border:1px solid var(--teacher-line);border-radius:.8rem;background:#edf4f8;color:var(--teacher-ink)}
+.teacher-office__brief svg{flex:none}
+.teacher-office__brief h3{font-size:1rem;margin:0 0 .35rem}
+.teacher-office__brief p{margin:.25rem 0}
+.teacher-office__brief a{text-decoration:underline;font-weight:750}
+.teacher-office__card{scroll-margin-top:6rem}
+@media(max-width:620px){.teacher-office__overview{grid-template-columns:1fr}}
+
+.teacher-project-stats{display:flex;align-items:center;flex-wrap:wrap;gap:.8rem 1.25rem;width:min(90%,1480px);margin:1rem auto;padding:1rem 1.2rem;border:1px solid #dce5ec;border-radius:.8rem;background:#f7fafc;color:#253e55}
+.teacher-project-stats h2{margin:.2rem 0;font-size:1.2rem;font-weight:750}
+.teacher-project-stats dl{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;margin:auto}
+.teacher-project-stats dt{font-size:.8rem}
+.teacher-project-stats dd{font-size:1.28rem;font-weight:790}
+.teacher-project-stats a{font-weight:750;text-decoration:underline}
+.teacher-office--embedded{min-height:0}
+.teacher-office--embedded header{padding-top:1rem;padding-bottom:1.15rem}
+.teacher-office--embedded header .teacher-office__eyebrow{margin-top:.4rem}
+.teacher-office--embedded h1{font-size:clamp(1.7rem,4vw,3rem)}
+.edu-contest--embedded .jury-cabinet-intro>.edu-contest__wrap{padding-block:1rem 1.25rem}

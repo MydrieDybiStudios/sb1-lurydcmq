@@ -1,6 +1,7 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, X, BookOpen } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import './public-editorial.css';
 import { glossaryData, glossaryCategories } from '../data/glossaryData';
 
 // Функция для получения первой буквы термина (с учётом русского и английского)
@@ -25,12 +26,21 @@ const alphabet = [
   '0-9', '#'
 ];
 
+const availableLetters=alphabet.filter(letter=>glossaryData.some(term=>getFirstLetter(term.term)===letter));
+
 const GlossaryPage: React.FC = () => {
-  const navigate = useNavigate();
+
   const [selectedLetter, setSelectedLetter] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedTerm, setSelectedTerm] = useState<any | null>(null);
+  const [selectedTerm, setSelectedTerm] = useState<typeof glossaryData[number] | null>(null);
+
+  const details=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    const dialog=details.current;
+    if(selectedTerm && dialog && !dialog.open)dialog.showModal();
+    if(!selectedTerm && dialog?.open)dialog.close();
+  },[selectedTerm]);
 
   // Фильтрация терминов по букве, категории и поиску
   const filteredTerms = useMemo(() => {
@@ -70,16 +80,10 @@ const GlossaryPage: React.FC = () => {
   }, [filteredTerms]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-900 to-black text-white">
-      <div className="container mx-auto px-4 py-6">
-        {/* Кнопка назад (опционально) */}
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-gray-400 hover:text-yellow-400 transition mb-4"
-        >
-          ← Назад
-        </button>
-
+    <main className="edu-interior min-h-screen bg-gradient-to-b from-gray-900 to-black text-white">
+      <div className="mx-auto max-w-[1540px] px-4 py-6 sm:px-[4.2vw]">
+        <Link className="glossary-back" to="/books">← К книгам и методичкам</Link>
+        <section className="glossary-lab edu-full-band">
         <div className="flex items-center gap-3 mb-4">
           <BookOpen className="w-10 h-10 text-yellow-400" />
           <h1 className="text-4xl md:text-5xl font-bold">
@@ -87,7 +91,7 @@ const GlossaryPage: React.FC = () => {
           </h1>
         </div>
         <p className="text-xl text-gray-300 mb-8">
-          Более {glossaryData.length} терминов из мира нефтегазовой отрасли
+          {glossaryData.length} терминов нефтегазовой отрасли. Ищите по названию или тексту определения.
         </p>
 
         {/* Поиск */}
@@ -95,7 +99,7 @@ const GlossaryPage: React.FC = () => {
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
           <input
             type="text"
-            placeholder="Поиск терминов..."
+            aria-label="Найти термин" placeholder="Поиск терминов…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full bg-gray-800/50 border border-gray-700 rounded-lg pl-12 pr-4 py-4 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-500 transition"
@@ -111,10 +115,10 @@ const GlossaryPage: React.FC = () => {
         </div>
 
         {/* Алфавитная навигация */}
-        <div className="mb-8 overflow-x-auto">
+        </section><div className="mb-8 overflow-x-auto" role="group" aria-label="Фильтр по первой букве">
           <div className="flex flex-wrap gap-2 pb-2">
             <button
-              onClick={() => setSelectedLetter(null)}
+              aria-pressed={selectedLetter===null} onClick={() => setSelectedLetter(null)}
               className={`px-3 py-2 rounded-lg transition ${
                 selectedLetter === null
                   ? 'bg-yellow-500 text-black'
@@ -123,9 +127,9 @@ const GlossaryPage: React.FC = () => {
             >
               Все
             </button>
-            {alphabet.map(letter => (
+            {availableLetters.map(letter => (
               <button
-                key={letter}
+                key={letter} aria-pressed={selectedLetter===letter}
                 onClick={() => setSelectedLetter(letter)}
                 className={`px-3 py-2 rounded-lg transition ${
                   selectedLetter === letter
@@ -161,7 +165,6 @@ const GlossaryPage: React.FC = () => {
                   : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
               }`}
             >
-              <span>{cat.icon}</span>
               {cat.name}
             </button>
           ))}
@@ -169,7 +172,7 @@ const GlossaryPage: React.FC = () => {
 
         {/* Список терминов сгруппированный по буквам */}
         <div className="space-y-8">
-          {Object.entries(groupedTerms).map(([letter, terms]) => (
+          <p className="glossary-results" aria-live="polite">Терминов в подборке: {filteredTerms.length}</p>{Object.entries(groupedTerms).map(([letter, terms]) => (
             <div key={letter}>
               <h2 className="text-2xl font-bold text-yellow-400 mb-4 border-b border-yellow-500/30 pb-2">
                 {letter}
@@ -178,13 +181,12 @@ const GlossaryPage: React.FC = () => {
                 {terms.map(term => (
                   <div
                     key={term.id}
-                    onClick={() => setSelectedTerm(term)}
-                    className="bg-gray-800/30 border border-gray-700 rounded-xl p-4 cursor-pointer hover:border-yellow-500 transition transform hover:-translate-y-1 hover:shadow-xl"
+                    className="bg-gray-800/30 border border-gray-700 rounded-xl p-4 focus-within:border-yellow-500 transition"
                   >
                     <div className="flex justify-between items-start mb-2">
-                      <h3 className="text-lg font-bold text-yellow-400">{term.term}</h3>
+                      <h3 className="text-lg font-bold text-yellow-400"><button type="button" className="text-left min-h-[44px] underline-offset-4 hover:underline" onClick={()=>setSelectedTerm(term)}>{term.term}</button></h3>
                       <span className="text-xs bg-gray-700 px-2 py-1 rounded">
-                        {glossaryCategories.find(c => c.id === term.category)?.icon}
+                        
                       </span>
                     </div>
                     <p className="text-gray-400 text-sm line-clamp-3">{term.definition}</p>
@@ -211,22 +213,15 @@ const GlossaryPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Модальное окно с подробным определением */}
-      {selectedTerm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4"
-          onClick={() => setSelectedTerm(null)}
-        >
-          <div
-            className="bg-gray-800 rounded-2xl max-w-2xl w-full p-8 border border-yellow-500/30"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-3xl font-bold text-yellow-400 mb-4">{selectedTerm.term}</h2>
+      <dialog ref={details} className="glossary-dialog" aria-labelledby="glossary-definition-title" onClose={()=>setSelectedTerm(null)}
+        onClick={e=>{if(e.target===e.currentTarget)setSelectedTerm(null)}}>
+        {selectedTerm && <section className="glossary-dialog-content">
+            <h2 id="glossary-definition-title" className="text-3xl font-bold text-yellow-400 mb-4">{selectedTerm.term}</h2>
             <p className="text-gray-300 text-lg mb-6">{selectedTerm.definition}</p>
             <div className="flex items-center gap-2 mb-6">
               <span className="text-sm text-gray-400">Категория:</span>
               <span className="bg-gray-700 px-3 py-1 rounded-full text-sm">
-                {glossaryCategories.find(c => c.id === selectedTerm.category)?.icon}{' '}
+                
                 {glossaryCategories.find(c => c.id === selectedTerm.category)?.name}
               </span>
             </div>
@@ -250,16 +245,14 @@ const GlossaryPage: React.FC = () => {
               </div>
             )}
             <button
-              onClick={() => setSelectedTerm(null)}
+              type="button" autoFocus onClick={() => setSelectedTerm(null)}
               className="w-full bg-yellow-500 hover:bg-yellow-600 text-black font-bold py-3 px-6 rounded-lg transition"
             >
               Закрыть
             </button>
-          </div>
-        </div>
-      )}
-    </div>
+        </section>}
+      </dialog>
+    </main>
   );
 };
-
 export default GlossaryPage;

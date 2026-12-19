@@ -1,0 +1,154 @@
+.course-library{display:grid;gap:clamp(22px,3vw,38px);font-family:var(--edu-font,inherit);min-width:0}
+.course-library__controls{display:grid;gap:12px}
+.course-library__controls .public-catalog-search{margin:0;width:100%;max-width:none}
+.course-library__filters{display:flex;flex-wrap:wrap;gap:7px;margin:0}
+.course-library__filters button{display:inline-flex;align-items:center;gap:7px;border:1px solid #d8cec0;background:#fcf8f1;color:#3a423f;border-radius:999px;padding:7px 11px;font-size:.81rem;line-height:1.2;font-weight:720}
+.course-library__filters button[aria-pressed=true]{background:#274642;color:#fcfaf4;border-color:#274642}
+.course-library__filters button:focus-visible,.edu-course-card button:focus-visible,.edu-course-card summary:focus-visible{outline:3px solid #a96824;outline-offset:3px}
+.course-library__filters button span{opacity:.78;font-variant-numeric:tabular-nums}
+.course-library__group{display:grid;gap:12px}
+.course-library__group-title{color:#25433d;font-size:clamp(1.18rem,2vw,1.5rem);font-weight:850;letter-spacing:-.03em;margin:0}
+.course-library__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:stretch;gap:clamp(12px,1.4vw,21px)}
+.edu-course-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fffdf9;border:1px solid #e0d7c9;border-radius:18px;color:#282b28;box-shadow:0 5px 16px #4337250a}
+.edu-course-card__body{display:flex;flex-direction:column;gap:10px;padding:clamp(14px,1.55vw,23px);flex:1}
+.edu-course-card__body h3{font-size:clamp(1.02rem,1.45vw,1.35rem);line-height:1.25;font-weight:850;letter-spacing:-.035em;margin:0}
+.edu-course-card__body p{font-size:.87rem;color:#555b55;line-height:1.53;margin:0}
+.edu-course-card__body details{margin-top:auto;padding-top:7px;border-top:1px solid #eee7da;font-size:.86rem}
+.edu-course-card__body summary{cursor:pointer;color:#2f514b;font-weight:750}
+.edu-course-card__body ol{list-style:decimal;margin:8px 0 0 1.3em}
+.edu-course-card__body li+li{margin-top:5px}
+.edu-course-card__body button{align-self:flex-start;margin-top:auto;background:#eab752;border:1px solid #d9aa4d;color:#262521;border-radius:9px;padding:8px 15px;font-weight:800}
+.edu-course-card__body button:hover{background:#f3c96e}
+.edu-course-cover{position:relative;isolation:isolate;aspect-ratio:2.18;background:linear-gradient(135deg,#596e66,#2c4845);overflow:hidden}
+.edu-course-cover[data-direction="oil-gas"],.edu-course-cover[data-direction="geology"]{background:linear-gradient(135deg,#9d7255,#4c4741)}
+.edu-course-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 56%}
+.edu-course-cover__labels{position:absolute;inset:auto 0 0;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:5px;padding:12px;background:linear-gradient(transparent,#1023219c)}
+.edu-course-cover__labels span{max-width:100%;overflow-wrap:anywhere;color:#fffdf4;background:#20332eea;border:1px solid #fff3;border-radius:999px;padding:4px 8px;font-size:.73rem;font-weight:760;line-height:1.26}
+.edu-course-cover__labels span+span{background:#f8ecd2;color:#33352b;border-color:transparent;white-space:nowrap}
+@media(max-width:390px){.edu-course-cover__labels{padding:8px}.edu-course-cover__labels span{font-size:.68rem}}
+
+/* Keep one-course groups at card width rather than stretching the cover. */
+.course-library .course-library__grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.course-library h2.course-library__group-title{font-size:clamp(1.17rem,2.3vw,1.65rem)}
+.syllabus .course-library__controls label.public-catalog-search{width:100%}
+.syllabus .course-library .edu-course-card__body p,.syllabus .course-library .catalog-results{margin:0}
+.syllabus .course-library .edu-course-card__body details{padding:7px 0 0}
+.syllabus .course-library .edu-course-card__body summary{font-size:.86rem}
+.syllabus .course-library .edu-course-card__body ol{margin:8px 0 0 1.3em;line-height:1.45}
+@media(max-width:900px){.course-library .course-library__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:590px){.course-library .course-library__grid{grid-template-columns:minmax(0,1fr)}}
+/* The learning surfaces share a readable Manrope type scale. */
+.course-library,.course-library button,.course-library input,.course-library summary{font-family:var(--edu-font,"Manrope Variable",sans-serif);font-optical-sizing:auto}
+.course-library .course-library__group-title,.course-library h2.course-library__group-title{font-size:clamp(1.25rem,2vw,1.6rem);font-weight:780;line-height:1.24;letter-spacing:-.028em;text-wrap:balance}
+.course-library .edu-course-card__body h3{font-size:clamp(1.13rem,1.53vw,1.3rem);font-weight:760;line-height:1.29;letter-spacing:-.021em;text-wrap:pretty}
+.course-library .edu-course-card__body p{font-size:.9375rem;font-weight:500;line-height:1.55}
+.course-library .edu-course-card__body summary,.syllabus .course-library .edu-course-card__body summary{font-size:.9rem;font-weight:700;line-height:1.4}
+.course-library__filters button{font-size:.83rem;font-weight:700;letter-spacing:0}
+.course-library .edu-course-cover__labels span{font-size:.75rem;font-weight:700;line-height:1.26}
+.course-library .public-catalog-search input{font-size:1rem;font-weight:550}
+/* Unframed editorial course tiles; these sit within both catalogue and desk. */
+.course-library .edu-course-card{border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.course-library .edu-course-cover{border-radius:13px;aspect-ratio:1.68}
+.course-library .edu-course-cover__labels{background:linear-gradient(transparent,#131a1aab);padding:.7rem}
+.course-library .edu-course-cover__labels span{background:#101418e6;color:#fff;border-radius:7px}
+.course-library .edu-course-cover__labels span+span{background:#fff9ed;color:#1d2022}
+.course-library .edu-course-card__body{padding:.8rem 0 1rem}
+.course-library .edu-course-card__body details{border-top:1px solid #ddd6c9}
+.course-library .edu-course-card__body summary{color:#704715}
+.course-library .course-library__group-title{color:#151b22}
+.courses-catalog .public-catalog-search{min-height:48px;border-color:#d5cdbf;color:#222}
+.courses-catalog .public-catalog-search:focus-within{border-color:#97671e}
+.course-library .course-library__filters button[aria-pressed=true]{background:#252422;color:#fff9ed;border-color:#252422}
+/* Crop photographed tiles from a single cached 2 × 3 contact sheet.
+   Natural-size scaling preserves their proportions at every viewport width. */
+.edu-course-cover{container-type:size}
+
+.edu-lesson-text{font:inherit;font-size:1.025rem;line-height:1.77;overflow-wrap:anywhere}
+.edu-lesson-text .prose{color:inherit;line-height:inherit}
+.edu-practice{padding:clamp(16px,3vw,26px);border-left:4px solid #6195b9;background:#eff6fb;color:#162a38;margin:24px 0;border-radius:0 16px 16px 0}
+.edu-practice h4{font-weight:750;font-size:1.15rem;line-height:1.32}
+.edu-practice p{margin:10px 0;line-height:1.6}
+.edu-practice summary{font-weight:700;color:#155785;cursor:pointer;padding:10px 0}
+.edu-lesson-next{font-size:.91rem;color:#486278;line-height:1.45}
+
+/* Course reader: the catalogue photograph anchors a shared lesson layout. */
+.edu-lesson-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.35fr);gap:clamp(1rem,2.5vw,1.75rem);align-items:start}
+.edu-lesson-outline,.edu-lesson-reading{min-width:0}
+.edu-lesson-outline{border:1px solid #dce8ee;border-radius:1rem;overflow:hidden;background:#f5f9fa}
+.edu-lesson-outline .edu-course-cover{border-radius:0;aspect-ratio:16/9}
+.edu-lesson-outline__body{padding:.85rem .75rem}
+.edu-lesson-outline__body h4{margin:0 0 .55rem;padding:0 .35rem;color:#28465b;font-size:.82rem;font-weight:750}
+.edu-lesson-outline__body ol{margin:0;padding:0;list-style:none;display:grid;gap:.2rem}
+.edu-lesson-outline__body li{display:grid;grid-template-columns:1.2rem minmax(0,1fr);gap:.4rem;padding:.42rem .35rem;color:#35556a;font-size:.78rem;line-height:1.45;overflow-wrap:anywhere}
+.edu-lesson-outline__body li[aria-current="step"]{border-radius:.5rem;background:#ddeef9;color:#174766;font-weight:750}
+.edu-lesson-counter{margin:0 0 .32rem;color:#386780;font-weight:750;font-size:.78rem}
+.edu-lesson-heading{margin:0 0 .9rem;color:#173247;font-size:clamp(1.05rem,2.4vw,1.44rem);font-weight:800;line-height:1.28;overflow-wrap:anywhere}
+@media(max-width:640px){.edu-lesson-layout{grid-template-columns:minmax(0,1fr)}.edu-lesson-outline{order:1}.edu-lesson-outline .edu-course-cover{aspect-ratio:2.5}.edu-lesson-outline__body ol{gap:.08rem}}
+
+.edu-lesson-goal,.edu-lesson-takeaway{margin:.75rem 0 1rem;padding:.72rem .85rem;border-left:3px solid #519bc3;background:#eef7fa;border-radius:0 .55rem .55rem 0;color:#28495d;font-size:.91rem;line-height:1.55}
+.edu-lesson-goal strong,.edu-lesson-takeaway strong{display:block;margin-bottom:.12rem}
+.edu-lesson-subheading{margin:1rem 0 .38rem;color:#173247;font-size:.98rem;font-weight:800}
+.edu-lesson-example>p:not(.edu-lesson-takeaway){color:#294454;line-height:1.62}
+
+.edu-editorial-reader{max-width:980px;background:#fffdf9;color:#24302d}
+.edu-reader-shell{padding:clamp(16px,3vw,30px)}
+.edu-reader-course-name{padding-right:42px;margin-bottom:12px}
+.edu-reader-course-name p,.edu-lesson-counter{margin:0 0 5px;color:#365f58;font-size:.72rem;letter-spacing:.11em;text-transform:uppercase;font-weight:800}
+.edu-reader-course-name h3{font-size:clamp(1.15rem,2.5vw,1.6rem);font-weight:850;color:#1c3732;line-height:1.2}
+.edu-reader-close{position:absolute;top:15px;right:15px;z-index:10;display:grid;place-items:center;width:36px;height:36px;border:1px solid #dfd9cd;border-radius:50%;background:#fffdf9;color:#324943}
+.edu-reader-close:hover,.edu-reader-prev:hover{background:#f1ece0}
+.edu-reader-progress{height:3px;margin:0 0 clamp(16px,2.6vw,26px);border-radius:99px;background:#e9e4d7}
+.edu-reader-progress__fill{height:100%;border-radius:99px;background:#527b70;transition:width .25s ease}
+.edu-lesson-layout{grid-template-columns:minmax(0,3fr) minmax(160px,1fr);gap:clamp(14px,3vw,32px)}
+.edu-lesson-reading{grid-column:1;grid-row:1;min-width:0;max-width:66ch}
+.edu-lesson-outline{grid-column:2;grid-row:1;border:1px solid #e5ded0;border-radius:12px;background:#f6f1e7}
+.edu-lesson-outline .edu-course-cover{aspect-ratio:2.08}
+.edu-lesson-outline .edu-course-cover__labels,.edu-reader-mobile-cover .edu-course-cover__labels{display:none}
+.edu-lesson-outline__body h4{font-weight:800;color:#36534a}
+.edu-lesson-outline__body li{color:#4b5e58}
+.edu-lesson-outline__body li[aria-current="step"]{background:#e2ece4;color:#27473c}
+.edu-reader-mobile-cover{display:none}
+.edu-lesson-heading{margin:0 0 .8rem;font-size:clamp(1.42rem,3.2vw,2.05rem);line-height:1.12;letter-spacing:-.032em;color:#1d332f}
+.edu-lesson-goal,.edu-lesson-takeaway{border-color:#6b8f7a;background:#edf3e9;color:#344943}
+.edu-lesson-goal strong,.edu-lesson-takeaway strong{font-size:.8rem}
+.edu-lesson-example>p:not(.edu-lesson-takeaway),.edu-lesson-text{color:#35473e}
+.edu-lesson-text .prose>h5{margin:1.25rem 0 .42rem;font-size:1rem;color:#223d35;font-weight:800}
+.edu-lesson-text .prose>p{margin:0 0 .8rem;line-height:1.7}
+.edu-reader-footer{margin-top:20px;padding-top:15px;border-top:1px solid #e8e1d5;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.edu-reader-prev,.edu-reader-next{display:inline-flex;align-items:center;gap:.5rem;min-height:42px;padding:8px 14px;border-radius:8px;font-weight:800;line-height:1.3}
+.edu-reader-prev{border:1px solid #e0d7c6;color:#314b40;background:#fffdf9}
+.edu-reader-next{margin-left:auto;background:#294e43;color:#fffdf8}
+.edu-reader-next:hover{background:#366357}
+.edu-reader-close:focus-visible,.edu-reader-prev:focus-visible,.edu-reader-next:focus-visible{outline:3px solid #bd8425;outline-offset:3px}
+.edu-course-cover__placeholder{position:absolute;right:10px;top:9px;padding:3px 7px;border-radius:6px;background:#243c35e8;color:#fff;font-size:.67rem;font-weight:750}
+@media(max-width:640px){
+ .edu-lesson-layout{display:block}
+ .edu-reader-mobile-cover{display:block;overflow:hidden;border-radius:9px;margin-bottom:.8rem}
+ .edu-reader-mobile-cover .edu-course-cover{aspect-ratio:4.6}
+ .edu-lesson-outline{display:none}
+ .edu-reader-shell{padding:15px}
+}
+
+.edu-course-layer .edu-editorial-reader .edu-lesson-heading{font-size:clamp(1.42rem,3.2vw,2.05rem);line-height:1.12;letter-spacing:-.032em;color:#1d332f;font-weight:850;margin:0 0 .8rem}
+.edu-course-layer .edu-editorial-reader .edu-lesson-text .prose>h5,.edu-course-layer .edu-editorial-reader .edu-lesson-subheading{font-size:1rem;line-height:1.3;font-weight:820;color:#214439}
+.edu-course-layer .edu-editorial-reader .edu-lesson-outline__body h4{color:#36534a;font-size:.82rem}
+
+/* The reader uses a neutral scale: dark graphite actions, grey emphasis. */
+.edu-course-layer .edu-editorial-reader{background:#fffdfa;color:#2e3033}
+.edu-editorial-reader .edu-reader-course-name :is(h3,p),.edu-editorial-reader .edu-lesson-counter{color:#42464c}
+.edu-editorial-reader .edu-reader-progress{background:#e7e5e2}
+.edu-editorial-reader .edu-reader-progress__fill{background:#61666d}
+.edu-course-layer .edu-editorial-reader .edu-lesson-heading,.edu-course-layer .edu-editorial-reader .edu-lesson-subheading,.edu-course-layer .edu-editorial-reader .edu-lesson-text .prose>h5{color:#292d32}
+.edu-editorial-reader .edu-lesson-text,.edu-editorial-reader .edu-lesson-example>p:not(.edu-lesson-takeaway){color:#3c4248}
+.edu-editorial-reader .edu-lesson-goal,.edu-editorial-reader .edu-lesson-takeaway{background:#eeefef;border-color:#878c91;color:#363a40}
+.edu-editorial-reader .edu-lesson-outline{background:#f2f1ee;border-color:#e3e1dd}
+.edu-course-layer .edu-editorial-reader .edu-lesson-outline__body :is(h4,li){color:#4a5056}
+.edu-editorial-reader .edu-lesson-outline__body li[aria-current="step"]{background:#e0e2e3;color:#30343a}
+.edu-editorial-reader .edu-reader-next{background:#41464d;color:#fff}
+.edu-editorial-reader .edu-reader-next:hover{background:#555b63}
+.edu-editorial-reader .edu-reader-prev,.edu-editorial-reader .edu-reader-close{color:#41464d;border-color:#d9dadd}
+.edu-editorial-reader .edu-reader-prev:hover,.edu-editorial-reader .edu-reader-close:hover{background:#eaecef}
+.edu-editorial-reader :is(.edu-reader-next,.edu-reader-prev,.edu-reader-close):focus-visible{outline-color:#656b73}
+
+.edu-editorial-reader .edu-reader-next{background:#eab752;color:#31230d;border:1px solid #d19e43}
+.edu-editorial-reader .edu-reader-next:hover{background:#f3c96e}

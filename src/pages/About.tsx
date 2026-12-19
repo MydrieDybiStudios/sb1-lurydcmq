@@ -1,5 +1,5 @@
 // src/pages/About.tsx
-import React from "react";
+
 import { Link } from "react-router-dom";
 import { Target, Users, BookOpen, Award } from "lucide-react";
 
@@ -120,3 +120,4 @@ const About = () => {
 };
 
 export default About;
+

@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Download, ZoomIn, X, ArrowLeft, Scan, Smartphone, QrCode, Aperture, MinusCircle, PlusCircle } from "lucide-react";
+import CabinetCardHeading from '../components/CabinetCardHeading';
+import SectionIntro from '../components/SectionIntro';
+import './practice-catalog.css';
+import React, { useState, useEffect, useRef } from "react";
+import { Download, ArrowRight, ZoomIn, X, Scan, Smartphone, QrCode, Aperture, Archive, Briefcase, MinusCircle, PlusCircle } from "lucide-react";
 import Footer from "../components/Footer";
 
 // Импортируем фото из папки logos
@@ -11,26 +13,19 @@ import history4 from "../logos/история4.jpg";
 import career1 from "../logos/оператор.jpg";
 import career2 from "../logos/бурильщик (2).jpg";
 import career3 from "../logos/лаборант.jpg";
-import logo from "../logos/logo.png";
 
 const ARModule: React.FC = () => {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<"history" | "career">("history");
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [imageLoaded, setImageLoaded] = useState<{ [key: string]: boolean }>({});
+  const [selectedImage, setSelectedImage] = useState<{src:string;title:string} | null>(null);
+  const [imageLoaded, setImageLoaded] = useState<Record<string, boolean>>({});
   const [zoomLevel, setZoomLevel] = useState(1);
 
-  // Блокировка скролла body при открытом модальном окне
-  useEffect(() => {
-    if (selectedImage) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => {
-      document.body.style.overflow = 'unset';
-    };
-  }, [selectedImage]);
+  const viewer=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    const dialog=viewer.current;
+    if(selectedImage && dialog && !dialog.open)dialog.showModal();
+    if(!selectedImage && dialog?.open)dialog.close();
+  },[selectedImage]);
 
   // Данные для модуля "История Югорской Нефти"
   const historyImages = [
@@ -102,8 +97,8 @@ const ARModule: React.FC = () => {
     window.open("https://drive.google.com/uc?export=download&id=1ZwO_V45PdKs7UI5aw0bSyGxkcIwGH_gQ", "_blank");
   };
 
-  const openImageModal = (image: string) => {
-    setSelectedImage(image);
+  const openImageModal = (src: string, title:string) => {
+    setSelectedImage({src,title});
     setZoomLevel(1);
   };
 
@@ -120,82 +115,25 @@ const ARModule: React.FC = () => {
     setZoomLevel(prev => Math.max(prev - 0.5, 1));
   };
 
-  const handleImageLoad = (id: number) => {
+  const handleImageLoad = (id: string) => {
     setImageLoaded(prev => ({ ...prev, [id]: true }));
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 to-gray-800">
+    <div className="edu-interior edu-practice-page min-h-screen flex flex-col bg-gradient-to-br from-gray-900 to-gray-800">
       {/* HEADER */}
-      <header className="bg-black text-white shadow-2xl sticky top-0 z-40 border-b border-yellow-500/20">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center space-x-4">
-            <div className="relative">
-              <img
-                src={logo}
-                alt="Югра.Нефть"
-                className="w-12 h-12 rounded-full object-cover border-2 border-yellow-400 shadow-lg"
-              />
-              <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-400 rounded-full border-2 border-white"></div>
-            </div>
-            <div>
-              <h1 className="text-xl md:text-2xl font-bold text-yellow-400">AR-модуль</h1>
-              <p className="text-xs text-gray-400 hidden md:block">Дополненная реальность • Югра.Нефть</p>
-            </div>
-          </div>
-
-          <button
-            onClick={() => navigate("/cabinet")}
-            className="bg-yellow-500 hover:bg-yellow-400 text-black font-semibold py-2.5 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-yellow-500/50"
-          >
-            ← Назад
-          </button>
-        </div>
-      </header>
+      <SectionIntro label="Инженерная практика" title={<>Дополненная<br/> <span>реальность</span></>} description="Рассмотрите нефтяное оборудование и узнайте, как устроены профессии отрасли." photo="/images/section-covers/ar.webp"><a href="#ar-exhibits">Открыть музей <ArrowRight size={20}/></a><button type="button" onClick={handleDownloadApp}>Скачать приложение <Download size={18}/></button></SectionIntro>
 
       {/* MAIN CONTENT */}
       <main className="flex-grow py-8">
         <div className="container mx-auto px-4">
-          {/* Hero Section */}
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-2xl mb-6 shadow-2xl">
-              <Aperture className="w-10 h-10 text-black" />
-            </div>
-            <h1 className="text-5xl md:text-6xl font-bold text-white mb-6">
-              Дополненная реальность
-            </h1>
-            <p className="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
-              Исследуйте историю и профессии нефтяной промышленности через инновационные
-              <span className="font-semibold text-yellow-400"> AR-технологии</span>
-            </p>
-          </div>
-
-          {/* Tab Navigation */}
-          <div className="flex justify-center mb-12">
-            <div className="bg-gray-800/80 backdrop-blur-sm rounded-2xl p-2 shadow-2xl border border-yellow-500/20">
-              <button
-                onClick={() => setActiveTab("history")}
-                className={`px-8 py-4 rounded-xl font-bold text-lg transition-all duration-500 ${
-                  activeTab === "history"
-                    ? "bg-yellow-500 text-black shadow-lg transform scale-105"
-                    : "text-gray-300 hover:text-white hover:bg-gray-700"
-                }`}
-              >
-                📜 Исторический архив
-              </button>
-              <button
-                onClick={() => setActiveTab("career")}
-                className={`px-8 py-4 rounded-xl font-bold text-lg transition-all duration-500 ${
-                  activeTab === "career"
-                    ? "bg-yellow-500 text-black shadow-lg transform scale-105"
-                    : "text-gray-300 hover:text-white hover:bg-gray-700"
-                }`}
-              >
-                💼 Карьерный гид
-              </button>
+          <div className="practice-index study-showcase" id="ar-exhibits">
+            <CabinetCardHeading icon={<Archive size={21}/>}>Нефтяной музей и профессии</CabinetCardHeading>
+            <div className="practice-index-controls" role="group" aria-label="Разделы музея">
+              <button type="button" aria-pressed={activeTab==='history'} onClick={()=>setActiveTab('history')}><Archive size={18}/>Исторический архив</button>
+              <button type="button" aria-pressed={activeTab==='career'} onClick={()=>setActiveTab('career')}><Briefcase size={18}/>Карьерный гид</button>
             </div>
           </div>
-
           {/* Content Grid */}
           <div className="mb-16">
             <div className="text-center mb-10">
@@ -208,15 +146,14 @@ const ARModule: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {currentImages.map((item) => (
                 <div
-                  key={item.id}
+                  key={item.image}
                   className="group bg-gray-800 rounded-3xl shadow-2xl hover:shadow-2xl transition-all duration-500 overflow-hidden border border-gray-700 hover:border-yellow-500/30"
                 >
                   <div className="relative overflow-hidden">
                     <div
                       className="aspect-[4/3] bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center cursor-pointer relative"
-                      onClick={() => openImageModal(item.image)}
                     >
-                      {!imageLoaded[item.id] && (
+                      {!imageLoaded[item.image] && (
                         <div className="absolute inset-0 flex items-center justify-center">
                           <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
                         </div>
@@ -225,22 +162,17 @@ const ARModule: React.FC = () => {
                         src={item.image}
                         alt={item.title}
                         className={`w-full h-full object-cover transition-all duration-700 group-hover:scale-110 ${
-                          imageLoaded[item.id] ? 'opacity-100' : 'opacity-0'
+                          imageLoaded[item.image] ? 'opacity-100' : 'opacity-0'
                         }`}
-                        onLoad={() => handleImageLoad(item.id)}
+                        onLoad={() => handleImageLoad(item.image)}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-500">
-                        <div className="absolute bottom-4 left-4 right-4 text-white transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
-                          <div className="flex items-center space-x-2 mb-2">
-                            <ZoomIn className="w-5 h-5 text-yellow-400" />
-                            <span className="text-sm font-medium">Нажмите для увеличения</span>
-                          </div>
-                        </div>
-                      </div>
-
+                      <button type="button" className="ar-exhibit-action"
+                        aria-label={'Открыть изображение: '+item.title} onClick={()=>openImageModal(item.image,item.title)}>
+                        <ZoomIn size={16} aria-hidden="true"/> Открыть фото
+                      </button>
                       {/* Badge */}
                       <div className="absolute top-4 left-4 bg-black/80 text-white px-3 py-1.5 rounded-full text-sm font-medium backdrop-blur-sm border border-yellow-500/30">
-                        {activeTab === "history" ? `📅 ${item.year}` : `🎯 ${item.requirements}`}
+                        {"year" in item ? `📅 ${item.year}` : `🎯 ${item.requirements}`}
                       </div>
                     </div>
                   </div>
@@ -342,27 +274,16 @@ const ARModule: React.FC = () => {
             </div>
           </div>
 
-          {/* Back to Menu */}
-          <div className="text-center">
-            <button
-              onClick={() => navigate("/")}
-              className="bg-gray-800 hover:bg-gray-700 text-white font-semibold py-4 px-12 rounded-2xl transition-all duration-500 transform hover:scale-105 inline-flex items-center shadow-2xl border border-yellow-500/20"
-            >
-              <ArrowLeft className="w-5 h-5 mr-3" />
-              Вернуться в главное меню
-            </button>
-          </div>
         </div>
       </main>
 
       <Footer />
 
-      {/* Image Modal with scrollable content */}
-      {selectedImage && (
-        <div className="fixed inset-0 bg-black/95 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
-          <div className="max-w-6xl w-full relative bg-gray-900 rounded-3xl border border-yellow-500/20 shadow-2xl">
+      <dialog ref={viewer} className="ar-viewer" aria-label={selectedImage?.title || 'Просмотр экспоната'} onClose={closeImageModal}
+        onClick={e=>{if(e.target===e.currentTarget)closeImageModal()}}>
+        {selectedImage && <div className="ar-viewer-body">
             {/* Fixed control buttons */}
-            <div className="absolute top-4 right-4 flex space-x-2 z-20">
+            <div className="ar-viewer-controls">
               <button
                 onClick={handleZoomIn}
                 className="bg-yellow-500 hover:bg-yellow-400 text-black rounded-full p-3 shadow-lg transition-all duration-200"
@@ -378,7 +299,7 @@ const ARModule: React.FC = () => {
                 <MinusCircle className="w-6 h-6" />
               </button>
               <button
-                onClick={closeImageModal}
+                type="button" autoFocus onClick={closeImageModal}
                 className="bg-red-500 hover:bg-red-600 text-white rounded-full p-3 shadow-lg transition-all duration-200"
                 title="Закрыть"
               >
@@ -387,7 +308,7 @@ const ARModule: React.FC = () => {
             </div>
 
             {/* Scrollable content */}
-            <div className="overflow-y-auto max-h-[90vh] p-8">
+            <div className="ar-viewer-content">
               <div className="text-center mb-4">
                 <div className="inline-flex items-center space-x-2 text-yellow-400 bg-black/50 rounded-full px-4 py-2 backdrop-blur-sm border border-yellow-500/30">
                   <ZoomIn className="w-4 h-4" />
@@ -395,11 +316,11 @@ const ARModule: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex justify-center bg-black rounded-2xl p-6 border border-yellow-500/20">
+              <div className="ar-viewer-photo">
                 <img
-                  src={selectedImage}
-                  alt="Увеличенное изображение"
-                  style={{ transform: `scale(${zoomLevel})`, transition: 'transform 0.2s' }}
+                  src={selectedImage.src}
+                  alt={selectedImage.title}
+                  style={{ width: (zoomLevel*100)+'%', maxWidth: 'none' }}
                   className="max-w-full object-contain rounded-lg cursor-zoom-in"
                 />
               </div>
@@ -416,11 +337,9 @@ const ARModule: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+        </div>}
+      </dialog>
     </div>
   );
 };
-
 export default ARModule;

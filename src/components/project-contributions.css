@@ -1,0 +1,15 @@
+.project-workspace .roster .team-contribution-pill,.project-workspace .board .team-contribution-pill{display:inline-flex;align-items:center;gap:.35rem;max-width:100%;margin:0;padding:.23rem .54rem;border-radius:50px;background:#f5cc6a22;color:#ffe199;border:1px solid #f5cc6a48;font-size:.77rem;font-weight:750;overflow-wrap:anywhere}
+.project-workspace .team-contribution-pill svg{flex-shrink:0}
+.project-workspace .roster .team-contribution-edit{display:inline-flex;align-items:center;gap:.4rem}
+.project-workspace .team-contribution-form{display:grid;gap:.55rem;width:100%;padding:.8rem;background:#121b2454;border:1px solid #ffffff26;border-radius:12px}
+.project-workspace .team-contribution-form label{font-weight:750}
+.project-workspace .team-contribution-form input{width:100%;min-width:0;padding:.6rem .7rem;color:#f8fafc;background:#17202b;border:1px solid #ffffff45;border-radius:8px}
+.project-workspace .team-contribution-form p{margin:0;color:#ced5df;font-size:.79rem}
+.project-workspace .team-contribution-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.project-workspace .task-assignee-field{display:grid;gap:.35rem;min-width:0;font-size:.88rem;font-weight:700}
+.project-workspace .task-assignee-field select{width:100%;min-width:0}
+.project-workspace .task-assignment-info{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;color:#d7dfe9;font-size:.78rem;margin-top:.45rem;overflow-wrap:anywhere}
+.project-workspace .task-assignment-info>strong{color:#ffde8d;font-weight:750}
+.project-workspace .task-assignment-info>svg{flex-shrink:0}
+.project-workspace .task-assignment-info+small{color:#b9c4d0;font-size:.75rem}
+

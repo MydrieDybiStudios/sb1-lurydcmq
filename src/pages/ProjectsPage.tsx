@@ -1,101 +1,82 @@
+import { useNavigationOrigin } from '../lib/navigationOrigin';
 import React, { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabaseClient';
-import { useNavigate } from 'react-router-dom';
-import { Plus, FolderOpen, ArrowLeft } from 'lucide-react'; // импортируем иконку стрелки
+import { myProjects, type Project } from '../lib/projects';
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
+import { Plus, FolderOpen, ArrowLeft, Search, Trophy } from 'lucide-react'; // импортируем иконку стрелки
 import ProjectCard from '../components/ProjectCard';
+import {MentorJoinForm,useProjectSupervisor} from '../components/ProjectMentorRequests';
 import Footer from '../components/Footer';
-
-interface Project {
-  id: string;
-  title: string;
-  description: string;
-  owner_id: string;
-  created_at: string;
-  members?: { user_id: string }[];
-}
+import './project-directory.css';
 
 const ProjectsPage: React.FC = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<any>(null);
-  const navigate = useNavigate();
+  const userId = useOutletContext<string>();
+  const supervisor=useProjectSupervisor(userId);
+  const [failed,setFailed] = useState(false);
+  const [query, setQuery] = useState('');
+  const [params,setParams]=useSearchParams();
+  const rawRole=params.get('role');
+  const role=rawRole==='owner'||rawRole==='mentor'?rawRole:'all';
+  const setRole=(next:'all'|'owner'|'mentor')=>setParams(next==='all'?{}:{role:next},{replace:true});
+  const isMentor=(project:Project)=>project.mine?.some(m=>m.role==='mentor')===true;
+  const fromHome = useNavigationOrigin() === 'home';
 
-  useEffect(() => {
-    const fetchUser = async () => {
-      const { data } = await supabase.auth.getUser();
-      setUser(data.user);
-    };
-    fetchUser();
-  }, []);
-
-  useEffect(() => {
-    if (user) {
-      fetchProjects();
-    }
-  }, [user]);
-
-  const fetchProjects = async () => {
-    const { data, error } = await supabase
-      .from('projects')
-      .select(`
-        *,
-        members:project_members(user_id)
-      `)
-      .eq('project_members.user_id', user.id)
-      .order('created_at', { ascending: false });
-
-    if (error) console.error(error);
-    else setProjects(data || []);
-    setLoading(false);
-  };
-
-  if (loading) return <div className="text-center py-12">Загрузка...</div>;
-
+  useEffect(()=>{
+    const controller = new AbortController();
+    myProjects(userId).abortSignal(controller.signal).then(({data,error})=>{
+      if(controller.signal.aborted) return;
+      setFailed(Boolean(error));
+      setProjects(data ?? []);
+      setLoading(false);
+    });
+    return ()=>controller.abort();
+  },[userId]);
+  const visible = projects.filter(project =>
+    (role==='all'||(role==='owner'?project.owner_id===userId:isMentor(project))) &&
+    [project.title, project.description].some(value => value?.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru')))
+  );
   return (
-    <div className="min-h-screen bg-gray-100">
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex flex-wrap justify-between items-center gap-4 mb-8">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate('/cabinet')}
-              className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg flex items-center gap-2 transition"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Назад в кабинет
-            </button>
-            <h1 className="text-3xl font-bold text-gray-800">Мои проекты</h1>
+    <div className="edu-project-library">
+      <section className="edu-project-library__hero">
+        <div className="edu-project-library__wrap">
+          <Link className="edu-project-library__back" to={fromHome ? '/' : '/cabinet'}>
+            <ArrowLeft size={17} aria-hidden="true"/>{fromHome ? 'На главную' : 'Назад в кабинет'}
+          </Link>
+          <div className="edu-project-library__heading">
+            <div><small>Командная работа</small><h1>Мои проекты</h1><p>Продолжите исследование, откройте задачи команды или начните свой проект.</p></div>
+            <div className="edu-project-library__actions"><Link className="edu-project-library__new edu-project-library__competitions" to="/competitions"><Trophy size={19} aria-hidden="true"/>Конкурсы</Link><Link className="edu-project-library__new edu-project-library__competitions" to="/competitions?view=gallery">Витрина проектов</Link><Link className="edu-project-library__new edu-project-library__competitions" to="/competitions?view=outcomes">Итоги конкурсов</Link>{supervisor===false&&<Link className="edu-project-library__new" to="/projects/create"><Plus size={19} aria-hidden="true"/>Создать проект</Link>}</div>
           </div>
-          <button
-            onClick={() => navigate('/projects/new')}
-            className="bg-yellow-500 hover:bg-yellow-600 text-black px-4 py-2 rounded-lg flex items-center gap-2 transition"
-          >
-            <Plus className="w-5 h-5" />
-            Создать проект
-          </button>
         </div>
-
-        {projects.length === 0 ? (
-          <div className="text-center py-12 bg-white rounded-xl shadow">
-            <FolderOpen className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-500">У вас пока нет проектов</p>
-            <button
-              onClick={() => navigate('/projects/new')}
-              className="mt-4 text-yellow-600 hover:text-yellow-700"
-            >
-              Создать первый проект
-            </button>
+      </section>
+      <main className="edu-project-library__wrap edu-project-library__content">
+        <div className="edu-project-library__toolbar edu-project-library__toolbar--roles">
+          <div className="edu-project-library__role-tabs" aria-label="Фильтр проектов" role="group">
+            <button type="button" aria-pressed={role==='all'} onClick={()=>setRole('all')}>Все проекты</button>
+            <button type="button" aria-pressed={role==='owner'} onClick={()=>setRole('owner')}>Я руководитель</button>
+            <button type="button" aria-pressed={role==='mentor'} onClick={()=>setRole('mentor')}>Я педагог</button>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {projects.map(project => (
-              <ProjectCard key={project.id} project={project} />
-            ))}
-          </div>
-        )}
-      </div>
+          <label><Search size={18} aria-hidden="true"/><input type="search" aria-label="Поиск по моим проектам"
+            placeholder="Поиск по моим проектам" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+        </div>
+        {supervisor===true&&<details className="edu-project-library__join"><summary>Подключиться по ID проекта</summary><MentorJoinForm/></details>}
+        {loading ? <p className="edu-project-library__empty" role="status">Загружаем проекты…</p> :
+          failed ? <p className="edu-project-library__empty" role="alert">Не удалось загрузить проекты. Обновите страницу.</p> :
+          !visible.length ? <div className="edu-project-library__empty">
+            <FolderOpen size={28} aria-hidden="true"/>
+            <h2>{role==='mentor'&&!query.trim()?'Нет проектов, где вы педагог':projects.length?'Подходящих проектов нет':'У вас пока нет проектов'}</h2>
+            {(projects.length||role!=='all') ? <button type="button" onClick={()=>{setQuery('');setRole('all')}}>Все проекты</button> :
+              supervisor===false?<Link className="edu-project-library__new" to="/projects/create">Создать первый проект</Link>:<p>Чтобы курировать работу, запросите подключение по ID проекта.</p>}
+          </div> :
+          <section aria-label={role==='mentor'?'Назначено для курирования':'Список проектов'}>
+            {role==='mentor'&&<h2 className="edu-project-library__section-title">Назначено для курирования</h2>}
+            <ul className="edu-project-library__grid">
+              {visible.map(project => <li key={project.id}><ProjectCard project={project}/></li>)}
+            </ul>
+          </section>}
+      </main>
       <Footer />
     </div>
   );
 };
-
 export default ProjectsPage;

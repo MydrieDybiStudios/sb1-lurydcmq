@@ -1,385 +1,115 @@
-// src/components/AchievementsSection.tsx
-import React, { useEffect, useState } from "react";
-import { 
-  Star, 
-  Mountain, 
-  HardHat, 
-  Crown, 
-  Medal, 
-  GraduationCap, 
-  Search, 
-  Drill, 
-  Leaf, 
-  FlaskConical, 
-  Compass,
-  CheckCircle,
-  Lock,
-  RefreshCw,
-  BookOpen,
-  History,
-  Truck,
-  Cpu,
-  Database,
-  Layers,
-  Shield,
-  TreePine,
-  Wind,
-  ClipboardList,
-  Award,
-  Trophy,
-  Sparkles,
-  Target
-} from "lucide-react";
-import { supabase } from "../lib/supabaseClient";
+import {useEffect,useId,useMemo,useRef,useState} from 'react';
+import {Award,Sparkles,CheckCircle2,Lock,ArrowUpRight,X,Flame,History,Mountain,Drill,Truck,Sprout,FlaskConical,Bot,Database,Boxes,ShieldCheck,TreePine,Wind,ClipboardCheck,Layers,NotebookPen,BarChart3,Droplets,ScanLine,Monitor,Gem,Map as MapIcon,Shovel,Beaker,Zap} from 'lucide-react';
+import {Link} from 'react-router-dom';
+import {supabase} from '../lib/supabaseClient';
+import {iconsMap} from '../lib/achievementIcons';
+import {keepModalFocus,useNativeModal} from '../lib/nativeModal';
+import './learning-hub.css';
+import './achievement-shelf-polish.css';
 
-// Карта иконок (расширена новыми)
-const iconsMap: Record<string, any> = {
-  'star': Star,
-  'mountain': Mountain,
-  'hard-hat': HardHat,
-  'crown': Crown,
-  'medal': Medal,
-  'graduation-cap': GraduationCap,
-  'search': Search,
-  'drill': Drill,
-  'leaf': Leaf,
-  'flask': FlaskConical,
-  'compass': Compass,
-  'book': BookOpen,
-  'history': History,
-  'truck': Truck,
-  'cpu': Cpu,
-  'database': Database,
-  'layers': Layers,
-  'shield': Shield,
-  'tree': TreePine,
-  'wind': Wind,
-  'clipboard': ClipboardList,
-  'award': Award,
-  'trophy': Trophy,
-  'sparkles': Sparkles,
-  'target': Target
-};
+type Badge={id:number;title:string|null;name:string|null;description:string|null;icon:string|null;course_key:string|null};
+type Snapshot={badges:Badge[];earned:number[];xp:number|null};
+const empty:Snapshot={badges:[],earned:[],xp:null};
 
-interface Achievement {
-  id: number;
-  title: string;
-  description: string;
-  icon: string;
-  course_key: string | null;
-  name: string;
-  created_at: string;
+const medalIcons=[Flame,History,Mountain,Drill,Truck,Sprout,FlaskConical,Bot,Database,Boxes,ShieldCheck,TreePine,Wind,ClipboardCheck,Layers,NotebookPen,BarChart3,Droplets,ScanLine,Monitor,Gem,MapIcon,Shovel,Beaker,Zap];
+
+export function AchievementShelf({snapshot,courseIds}:{snapshot:Snapshot;courseIds:readonly number[]}){
+  const [open,setOpen]=useState(false);
+  const [selected,setSelected]=useState<number|null>(null);
+  const returnBadge=useRef<number|null>(null);
+  const dialog=useNativeModal(open);
+  const titleId=useId();
+  const earned=new Set(snapshot.earned);
+  const ordered=useMemo(()=>{
+    const order=new Map([...courseIds].sort((a,b)=>a-b).map((id,i)=>['course_'+id,i+1]));
+    const number=(badge:Badge)=>order.get(badge.course_key??'')??null;
+    return snapshot.badges.filter(badge=>!badge.course_key?.startsWith('course_')||number(badge)!==null||snapshot.earned.includes(badge.id)).sort((a,b)=>(number(a)??Infinity)-(number(b)??Infinity)||a.id-b.id)
+      .map(badge=>({...badge,number:number(badge)}));
+  },[snapshot.badges,snapshot.earned,courseIds]);
+  type OrderedBadge=typeof ordered[number];
+  const received=ordered.filter(badge=>earned.has(badge.id));
+  const current=ordered.find(badge=>badge.id===selected);
+  const describe=(badge:Badge)=>badge.title||badge.name||'Достижение';
+  const iconFor=(badge:OrderedBadge)=>((badge.number!==null?medalIcons[badge.number-1]:null)??iconsMap[(badge.icon??'').toLowerCase()]??Award);
+  function openMedal(id:number){
+    returnBadge.current=id;setSelected(id);setOpen(true);
+  }
+  function openAll(){returnBadge.current=null;setSelected(null);setOpen(true);}
+  function close(){setOpen(false);}
+  useEffect(()=>{
+    if(!open)return;
+    const panel=dialog.current?.querySelector('.edu-award-dialog__panel');
+    panel?.scrollTo({top:0});
+    if(selected!==null)panel?.querySelector<HTMLElement>('[data-award-detail-title]')?.focus({preventScroll:true});
+    else if(returnBadge.current!==null)panel?.querySelector<HTMLElement>('[data-medal-id="'+returnBadge.current+'"]')?.focus();
+  },[dialog,open,selected]);
+
+  function medal(badge:OrderedBadge){
+    const has=earned.has(badge.id), Icon=iconFor(badge);
+    return <li key={badge.id} data-earned={has||undefined} className="edu-medal-card">
+      <button type="button" onClick={()=>openMedal(badge.id)} data-medal-id={badge.id}>
+        <span className="edu-medal-card__mark"><Icon size={31} strokeWidth={1.75} aria-hidden="true"/>{has&&<CheckCircle2 className="edu-medal-card__seal" size={17} aria-hidden="true"/>}</span>
+        {badge.number!==null&&<small>Курс №{badge.number}</small>}
+        <strong>{describe(badge)}</strong>
+        <span className="edu-medal-card__state">{has?<Sparkles size={14} aria-hidden="true"/>:<Lock size={13} aria-hidden="true"/>}{has?'Получено':'Не получено'}</span>
+      </button>
+    </li>;
+  }
+  return <div className="edu-award-shelf edu-award-shelf--collection">
+    <header className="edu-award-shelf__heading"><div><p>Коллекция наград</p><h3>Полученные достижения</h3></div>
+      <span aria-label={'Получено '+received.length+' из '+ordered.length}><strong>{received.length}</strong><small> / {ordered.length}</small></span>
+    </header>
+    {received.length?<ul className="edu-award-shelf__earned" aria-label="Полученные достижения">
+      {received.slice(0,3).map(medal)}
+    </ul>:<div className="edu-award-shelf__empty"><Award size={25} strokeWidth={1.6} aria-hidden="true"/><div><strong>Первая награда впереди</strong><p>Заверши курс или выполни условие достижения, и награда появится здесь.</p></div></div>}
+    <div className="edu-award-shelf__actions">
+      <button type="button" onClick={openAll}>Все достижения <small>{ordered.length}</small></button>
+      {snapshot.xp!==null&&<Link to="/profile?tab=xp" state={{headerOrigin:'cabinet'}}>История XP <ArrowUpRight size={15} aria-hidden="true"/></Link>}
+    </div>
+    <dialog ref={dialog} className="edu-native-layer edu-award-dialog" aria-labelledby={titleId}
+      onCancel={e=>{e.preventDefault();if(current)setSelected(null);else close();}} onKeyDown={e=>{if(e.key==="Escape"){e.preventDefault();if(current)setSelected(null);else close();}else keepModalFocus(e);}}
+      onClick={e=>{if(e.target===e.currentTarget)close()}}>
+      <div className="edu-award-dialog__panel">
+        <header><div>{current?<button className="edu-award-dialog__back" type="button" onClick={()=>setSelected(null)}>← Все достижения</button>:<><h3 id={titleId}>Все достижения</h3><p>Получено {received.length} из {ordered.length}</p></>}</div>
+          <button className="edu-award-dialog__close" type="button" aria-label="Закрыть" onClick={close}><X aria-hidden="true" size={21}/></button></header>
+        {current?(()=>{
+          const Icon=iconFor(current), has=earned.has(current.id);
+          return <article className="edu-medal-detail" data-earned={has||undefined}>
+            <div className="edu-medal-card__mark"><Icon size={44} strokeWidth={1.6} aria-hidden="true"/></div>
+            {current.number!==null&&<p className="edu-medal-detail__number">Курс №{current.number}</p>}
+            <h3 id={titleId} tabIndex={-1} data-award-detail-title>{describe(current)}</h3>
+            <p className="edu-medal-detail__state">{has?'Достижение получено':'Пока не получено'}</p>
+            {current.description&&<div className="edu-medal-detail__condition"><strong>Условие получения</strong><p>{current.description}</p></div>}
+            {current.number!==null&&<Link className="edu-medal-detail__course" to={'/cabinet?course='+(current.course_key??'').slice(7)+'#courses'} onClick={close}>Перейти к курсу <ArrowUpRight size={15} aria-hidden="true"/></Link>}
+          </article>;
+        })():<ul className="edu-award-dialog__grid">{ordered.map(medal)}</ul>}
+      </div>
+    </dialog>
+  </div>;
 }
 
-const AchievementsSection: React.FC = () => {
-  const [earned, setEarned] = useState<number[]>([]);
-  const [achievements, setAchievements] = useState<Achievement[]>([]);
-  const [userId, setUserId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const { data: userData, error: userError } = await supabase.auth.getUser();
-        
-        if (userError) throw userError;
-        
-        if (userData?.user) {
-          setUserId(userData.user.id);
-          
-          const [achievementsResponse, earnedResponse] = await Promise.all([
-            supabase.from("achievements").select("*").order("id", { ascending: true }),
-            supabase.from("user_achievements").select("achievement_id").eq("user_id", userData.user.id)
-          ]);
-
-          if (achievementsResponse.error) throw achievementsResponse.error;
-          if (earnedResponse.error) throw earnedResponse.error;
-
-          if (achievementsResponse.data) setAchievements(achievementsResponse.data);
-          if (earnedResponse.data) {
-            setEarned(earnedResponse.data.map((a) => a.achievement_id));
-          }
-        }
-      } catch (err: any) {
-        console.error("Ошибка загрузки достижений:", err);
-        setError("Не удалось загрузить достижения. Попробуйте позже.");
-      } finally {
-        setLoading(false);
-      }
+export default function AchievementsSection({userId,courseIds,paused=false}:{userId:string;courseIds:readonly number[];paused?:boolean}){
+  const [state,setState]=useState<{snapshot:Snapshot;loading:boolean;error:boolean}>({snapshot:empty,loading:true,error:false});
+  const [version,reload]=useState(0);
+  useEffect(()=>{
+    if(paused)return;
+    const controller=new AbortController(), signal=controller.signal;
+    const load=async()=>{
+      const [catalog,awards,xp]=await Promise.all([
+        supabase.from('achievements').select('id,title,name,description,icon,course_key').order('id').abortSignal(signal),
+        supabase.from('user_achievements').select('achievement_id').eq('user_id',userId).abortSignal(signal),
+        supabase.rpc('edu_my_xp').abortSignal(signal),
+      ]);
+      if(signal.aborted)return;
+      if(catalog.error||awards.error){setState(prev=>({...prev,loading:false,error:true}));return;}
+      setState({snapshot:{badges:catalog.data??[],earned:(awards.data??[]).map(row=>row.achievement_id),
+        xp:typeof xp.data?.total_xp==='number'?xp.data.total_xp:null},loading:false,error:false});
     };
-
-    loadData();
-  }, []);
-
-  useEffect(() => {
-    if (!userId) return;
-
-    const subscription = supabase
-      .channel('user_achievements_changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'user_achievements',
-          filter: `user_id=eq.${userId}`
-        },
-        async () => {
-          const { data, error } = await supabase
-            .from("user_achievements")
-            .select("achievement_id")
-            .eq("user_id", userId);
-
-          if (!error && data) {
-            setEarned(data.map((a) => a.achievement_id));
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [userId]);
-
-  const refetchAchievements = async () => {
-    if (!userId) return;
-    
-    try {
-      setError(null);
-      const { data, error } = await supabase
-        .from("user_achievements")
-        .select("achievement_id")
-        .eq("user_id", userId);
-
-      if (error) throw error;
-      if (data) setEarned(data.map((a) => a.achievement_id));
-    } catch (err: any) {
-      console.error("Ошибка обновления достижений:", err);
-      setError("Не удалось обновить достижения");
-    }
-  };
-
-  // Анимированный счётчик (для красоты можно добавить, но пока оставим просто числа)
-  const earnedCount = earned.length;
-  const totalCount = achievements.length;
-  const progressPercent = totalCount > 0 ? Math.round((earnedCount / totalCount) * 100) : 0;
-
-  if (loading) {
-    return (
-      <section className="py-16 bg-gradient-to-b from-gray-50 to-white">
-        <div className="container mx-auto px-4">
-          <div className="text-center">
-            <div className="relative inline-block">
-              <div className="w-16 h-16 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin"></div>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Sparkles className="w-6 h-6 text-yellow-500 animate-pulse" />
-              </div>
-            </div>
-            <p className="mt-4 text-gray-600 font-medium">Загружаем ваши достижения...</p>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section id="achievements" className="py-16 bg-gradient-to-b from-gray-50 to-white relative overflow-hidden">
-      {/* Декоративные фоновые элементы */}
-      <div className="absolute top-0 left-0 w-64 h-64 bg-yellow-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
-      <div className="absolute bottom-0 right-0 w-64 h-64 bg-yellow-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
-
-      <div className="container mx-auto px-4 relative z-10">
-        <div className="text-center mb-12">
-          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-4 inline-block bg-clip-text text-transparent bg-gradient-to-r from-yellow-600 to-yellow-400">
-            Достижения
-          </h2>
-          <p className="text-gray-600 max-w-2xl mx-auto text-lg">
-            Получайте награды за прохождение курсов и демонстрируйте свой прогресс в обучении
-          </p>
-        </div>
-
-        {error && (
-          <div className="mb-8 p-4 bg-red-50 border border-red-200 rounded-xl text-center max-w-md mx-auto backdrop-blur-sm">
-            <p className="text-red-700 mb-2">{error}</p>
-            <button
-              onClick={refetchAchievements}
-              className="text-red-600 hover:text-red-800 underline text-sm font-medium"
-            >
-              Попробовать снова
-            </button>
-          </div>
-        )}
-
-        {!userId ? (
-          <div className="text-center py-12">
-            <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-10 max-w-md mx-auto border border-gray-200 shadow-xl">
-              <div className="relative">
-                <Crown className="w-20 h-20 text-gray-400 mx-auto mb-6" />
-                <div className="absolute -top-2 -right-2">
-                  <Sparkles className="w-6 h-6 text-yellow-400 animate-ping" />
-                </div>
-              </div>
-              <h3 className="text-2xl font-semibold text-gray-800 mb-3">
-                Войдите в аккаунт
-              </h3>
-              <p className="text-gray-500 mb-6">
-                Чтобы увидеть свои достижения и следить за прогрессом, войдите в систему
-              </p>
-            </div>
-          </div>
-        ) : achievements.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-10 max-w-md mx-auto border border-gray-200 shadow-xl">
-              <GraduationCap className="w-20 h-20 text-gray-400 mx-auto mb-6" />
-              <h3 className="text-2xl font-semibold text-gray-800 mb-3">
-                Достижений пока нет
-              </h3>
-              <p className="text-gray-500">
-                Начните проходить курсы, чтобы получить первые награды!
-              </p>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* Статистика */}
-            <div className="mb-12 grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl mx-auto">
-              <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 shadow-lg border border-gray-200 transform hover:scale-105 transition-transform duration-300">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-gray-500 text-sm">Получено</p>
-                    <p className="text-3xl font-bold text-gray-900">{earnedCount}</p>
-                  </div>
-                  <div className="bg-yellow-100 p-3 rounded-full">
-                    <Trophy className="w-8 h-8 text-yellow-600" />
-                  </div>
-                </div>
-              </div>
-              <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 shadow-lg border border-gray-200 transform hover:scale-105 transition-transform duration-300">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-gray-500 text-sm">Всего</p>
-                    <p className="text-3xl font-bold text-gray-900">{totalCount}</p>
-                  </div>
-                  <div className="bg-yellow-100 p-3 rounded-full">
-                    <Target className="w-8 h-8 text-yellow-600" />
-                  </div>
-                </div>
-              </div>
-              <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 shadow-lg border border-gray-200 transform hover:scale-105 transition-transform duration-300">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-gray-500 text-sm">Прогресс</p>
-                    <p className="text-3xl font-bold text-gray-900">{progressPercent}%</p>
-                  </div>
-                  <div className="bg-yellow-100 p-3 rounded-full">
-                    <Sparkles className="w-8 h-8 text-yellow-600" />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Прогресс-бар */}
-            <div className="mb-12 max-w-2xl mx-auto">
-              <div className="flex justify-between text-sm text-gray-600 mb-2">
-                <span>Прогресс</span>
-                <span>{earnedCount} из {totalCount}</span>
-              </div>
-              <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-                <div 
-                  className="bg-gradient-to-r from-yellow-400 to-yellow-600 h-3 rounded-full transition-all duration-1000 ease-out relative"
-                  style={{ width: `${progressPercent}%` }}
-                >
-                  <div className="absolute inset-0 bg-white/20 animate-pulse"></div>
-                </div>
-              </div>
-            </div>
-
-            {/* Сетка достижений */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {achievements.map(({ id, title, description, icon }) => {
-                const earnedNow = earned.includes(id);
-                const Icon = iconsMap[icon] || Crown;
-
-                return (
-                  <div
-                    key={id}
-                    className={`group relative rounded-2xl p-6 transition-all duration-500 transform hover:-translate-y-2 ${
-                      earnedNow
-                        ? "bg-gradient-to-br from-yellow-100 via-yellow-50 to-white border-2 border-yellow-400 shadow-xl shadow-yellow-200/50"
-                        : "bg-white/80 backdrop-blur-sm border border-gray-200 shadow-lg hover:shadow-xl"
-                    }`}
-                  >
-                    {/* Блеск для полученных */}
-                    {earnedNow && (
-                      <>
-                        <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/10 to-transparent rounded-2xl"></div>
-                        <div className="absolute -top-2 -right-2">
-                          <Sparkles className="w-5 h-5 text-yellow-500 animate-ping" />
-                        </div>
-                      </>
-                    )}
-
-                    {/* Иконка */}
-                    <div className="relative mb-4">
-                      <div
-                        className={`rounded-full w-20 h-20 flex items-center justify-center mx-auto transition-all duration-500 ${
-                          earnedNow
-                            ? "bg-gradient-to-br from-yellow-400 to-yellow-600 text-white shadow-lg shadow-yellow-400/50 group-hover:scale-110 group-hover:rotate-3"
-                            : "bg-gray-200 text-gray-400 group-hover:bg-gray-300 group-hover:text-gray-600"
-                        }`}
-                      >
-                        <Icon className="w-10 h-10" />
-                      </div>
-                      {earnedNow && (
-                        <div className="absolute -bottom-1 -right-1 bg-green-500 rounded-full p-1 border-2 border-white">
-                          <CheckCircle className="w-4 h-4 text-white" />
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Текст */}
-                    <h3 className="font-bold text-lg mb-2 text-gray-900 text-center">{title}</h3>
-                    <p className="text-sm text-gray-600 leading-relaxed text-center mb-4">{description}</p>
-
-                    {/* Статус */}
-                    <div className={`mt-3 text-xs font-medium text-center ${earnedNow ? 'text-yellow-600' : 'text-gray-400'}`}>
-                      {earnedNow ? (
-                        <span className="flex items-center justify-center bg-yellow-50 py-1 px-3 rounded-full w-fit mx-auto">
-                          <CheckCircle className="w-3 h-3 mr-1" />
-                          Получено
-                        </span>
-                      ) : (
-                        <span className="flex items-center justify-center bg-gray-100 py-1 px-3 rounded-full w-fit mx-auto">
-                          <Lock className="w-3 h-3 mr-1" />
-                          Не получено
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Кнопка обновления */}
-            <div className="text-center mt-12">
-              <button
-                onClick={refetchAchievements}
-                className="bg-black hover:bg-gray-900 text-yellow-400 font-medium py-3 px-8 rounded-full transition-all duration-300 transform hover:scale-105 hover:shadow-lg flex items-center mx-auto group"
-              >
-                <RefreshCw className="w-4 h-4 mr-2 group-hover:rotate-180 transition-transform duration-500" />
-                Обновить достижения
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </section>
-  );
-};
-
-export default AchievementsSection;
+    void load().catch(()=>{if(!signal.aborted)setState(prev=>({...prev,loading:false,error:true}));});
+    return ()=>controller.abort();
+  },[userId,paused,version]);
+  if(state.loading)return <p role="status">Загружаем достижения…</p>;
+  if(state.error)return <p role="status">Не удалось загрузить достижения. <button className="underline" type="button" onClick={()=>reload(v=>v+1)}>Повторить</button></p>;
+  return <AchievementShelf snapshot={state.snapshot} courseIds={courseIds}/>;
+}

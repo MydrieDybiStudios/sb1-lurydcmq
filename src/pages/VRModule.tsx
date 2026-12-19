@@ -1,6 +1,8 @@
+import CabinetCardHeading from '../components/CabinetCardHeading';
+import SectionIntro from '../components/SectionIntro';
+import './practice-catalog.css';
 import React, { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Play, Clock, GraduationCap, Info, X, Video, Headphones, Zap, Shield, Download, PlusCircle, MinusCircle } from "lucide-react";
+import { ArrowRight, Play, Clock, GraduationCap, Info, X, Video, Headphones, Zap, Shield, Download, PlusCircle, MinusCircle } from "lucide-react";
 import Footer from "../components/Footer";
 
 // Импортируем фото для VR модулей
@@ -15,11 +17,9 @@ import grp from "../logos/grp.png";
 import avaria from "../logos/avaria.jpg";
 
 // Импортируем круглый логотип
-import logo from "../logos/logo.png";
 
 const VRModule: React.FC = () => {
-  const navigate = useNavigate();
-  const [selectedModule, setSelectedModule] = useState<any>(null);
+  const [selectedModule, setSelectedModule] = useState<typeof vrModules[number] | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [imageLoaded, setImageLoaded] = useState<{ [key: string]: boolean }>({});
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -165,7 +165,7 @@ const VRModule: React.FC = () => {
     }
   };
 
-  const handleModuleDetails = (module: any) => {
+  const handleModuleDetails = (module: typeof vrModules[number]) => {
     setSelectedModule(module);
     setIsModalOpen(true);
     setZoomLevel(1);
@@ -202,56 +202,20 @@ const VRModule: React.FC = () => {
   }, [isModalOpen]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-900 to-gray-800">
+    <div className="edu-interior edu-practice-page min-h-screen flex flex-col bg-gradient-to-br from-gray-900 to-gray-800">
       {/* ===== HEADER ===== */}
-      <header className="bg-black text-white shadow-2xl sticky top-0 z-40 border-b border-yellow-500/20">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center space-x-4">
-            <div className="relative">
-              <img
-                src={logo}
-                alt="Югра.Нефть"
-                className="w-12 h-12 rounded-full object-cover border-2 border-yellow-400 shadow-lg"
-              />
-              <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-green-400 rounded-full border-2 border-white"></div>
-            </div>
-            <div>
-              <h1 className="text-xl md:text-2xl font-bold text-yellow-400">
-                VR-модуль
-              </h1>
-              <p className="text-xs text-gray-400 hidden md:block">Виртуальная реальность • Югра.Нефть</p>
-            </div>
-          </div>
-
-          <button
-            onClick={() => navigate("/cabinet")}
-            className="bg-yellow-500 hover:bg-yellow-400 text-black font-semibold py-2.5 px-6 rounded-xl transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-yellow-500/50"
-          >
-            ← Назад
-          </button>
-        </div>
-      </header>
+      <SectionIntro label="Инженерная практика" title={<>Виртуальная<br/> <span>реальность</span></>} description="Откройте цифровую экскурсию: разберите производственную среду или посетите нефтяной музей." photo="/images/section-covers/vr.webp"><a href="#vr-scenes">Выбрать экскурсию <ArrowRight size={20}/></a></SectionIntro>
 
       {/* ===== MAIN CONTENT ===== */}
       <main className="flex-grow py-8">
         <div className="container mx-auto px-4">
-          {/* Hero Section */}
-          <div className="text-center mb-12">
-            <h1 className="text-5xl md:text-6xl font-bold text-white mb-6">
-              Виртуальная реальность
-            </h1>
-            <p className="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
-              Погрузитесь в мир нефтяной промышленности через
-              <span className="font-semibold text-yellow-400"> иммерсивные VR-технологии</span>
-            </p>
-          </div>
-
+          <div className="practice-index virtual-index study-showcase" id="vr-scenes"><CabinetCardHeading icon={<Headphones size={21}/>}>Виртуальные экскурсии</CabinetCardHeading><span>Выберите сцену: описание и файл открываются в карточке.</span></div>
           {/* VR Modules */}
           <div className="mb-16">
             {/* Горизонтальный скролл на мобильных, сетка на десктопе */}
             <div
               ref={scrollContainerRef}
-              className="flex lg:grid lg:grid-cols-2 gap-6 overflow-x-auto pb-4 lg:overflow-visible lg:pb-0 scrollbar-thin scrollbar-thumb-yellow-600 scrollbar-track-gray-800"
+              className="vr-scene-index"
               style={{ scrollbarWidth: 'thin' }}
             >
               {vrModules.map((module) => {
@@ -259,7 +223,7 @@ const VRModule: React.FC = () => {
                 return (
                   <div
                     key={module.id}
-                    className="flex-shrink-0 w-[calc(100vw-2rem)] sm:w-[400px] lg:w-full group bg-gray-800 rounded-3xl shadow-2xl hover:shadow-2xl transition-all duration-500 overflow-hidden border border-gray-700 hover:border-yellow-500/30"
+                    className="vr-scene-card group bg-gray-800 rounded-3xl shadow-2xl hover:shadow-2xl transition-all duration-500 overflow-hidden border border-gray-700 hover:border-yellow-500/30"
                   >
                     <div className="relative overflow-hidden">
                       <div
@@ -420,15 +384,6 @@ const VRModule: React.FC = () => {
             </div>
           </div>
 
-          {/* Back to Menu */}
-          <div className="text-center">
-            <button
-              onClick={() => navigate("/")}
-              className="bg-gray-800 hover:bg-gray-700 text-white font-semibold py-4 px-12 rounded-2xl transition-all duration-500 transform hover:scale-105 inline-flex items-center shadow-2xl border border-yellow-500/20"
-            >
-              Вернуться в главное меню
-            </button>
-          </div>
         </div>
       </main>
 

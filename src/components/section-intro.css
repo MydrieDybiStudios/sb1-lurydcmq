@@ -1,0 +1,28 @@
+/* The original landing selectors stay authoritative for type, spacing and actions. */
+.academy.field.section-intro {min-height:0;overflow:hidden;justify-content:center;--chapter-mask:#101418;isolation:isolate}
+.academy.field.section-intro .field-copy {padding:clamp(30px,4.6vw,66px) var(--gutter);position:relative;width:100%;animation:none}
+.academy.field.section-intro.has-scene .field-copy {min-height:clamp(260px,27vw,390px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.academy.field.section-intro .field-copy h1 {font-size:clamp(32px,4.04vw,74px);margin:.3em 0 .35em;max-width:min(19ch,100%);overflow-wrap:normal}
+.academy.field.section-intro .field-sub {font-size:clamp(15px,1.45vw,25px);max-width:42ch;color:#eef0f0}
+.academy.field.section-intro .field-actions {margin-top:clamp(17px,2vw,32px);flex-wrap:wrap}
+.academy.field.section-intro .field-actions>:is(a,button) {min-height:44px;font-size:clamp(13px,1.16vw,19px);text-decoration:none}
+.academy.field.section-intro .field-actions svg {width:19px;height:19px;flex:none}
+.academy.field.section-intro picture,.academy.field.section-intro::before {inset:0;width:100%;height:100%}
+.academy.field.section-intro picture img {object-fit:cover;object-position:68% center}
+.academy.field.section-intro::before {background:linear-gradient(90deg,#101418 0%,#101418f2 23%,#101418a0 46%,#1014181a 76%),linear-gradient(0deg,#1014187a,transparent 36%)}
+@media(max-width:700px) {
+ .academy.field.section-intro .field-copy {padding-inline:max(16px,var(--gutter))}
+ .academy.field.section-intro.has-scene .field-copy {min-height:0;padding-bottom:24px}
+ .academy.field.section-intro.has-scene {display:flex}
+ .academy.field.section-intro picture {position:relative;order:2;height:clamp(135px,41vw,240px);padding:0;z-index:0}
+ .academy.field.section-intro picture img {object-position:68% 52%}
+ .academy.field.section-intro::before {display:none}
+}
+
+.academy.field.section-intro .field-actions>:is(a,button) {display:inline-flex;align-items:center;justify-content:center;text-align:center}
+
+/* Break out the background only; preserve a responsive inner reading column. */
+.academy.field.section-intro.edu-full-band,.glossary-lab.edu-full-band{width:100vw;max-width:none;margin-inline:calc(50% - 50vw);border-radius:0}
+main:has(.edu-full-band),.edu-interior:has(.edu-full-band){overflow-x:clip}
+.academy.field.section-intro.edu-full-band{margin-bottom:clamp(16px,2.5vw,32px)}
+.academy.field.section-intro.edu-full-band .field-copy,.glossary-lab.edu-full-band{padding-inline:max(clamp(16px,4vw,42px),calc((100vw - 1440px)/2 + 32px))}

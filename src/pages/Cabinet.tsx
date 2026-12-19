@@ -1,3 +1,12 @@
+import {call,enabled} from '../lib/connected';
+import Signals from '../components/Signals';
+import CabinetHeader from '../components/CabinetHeader';
+import type {User as Account} from '@supabase/supabase-js';
+import type {Event as CalendarEvent} from '../types/event';
+import {myProjects, type Project} from '../lib/projects';
+import StudyOverview from '../components/StudyOverview';
+import StudyLeaderboard from '../components/StudyLeaderboard';
+import type {Course} from '../types/course';
 // src/pages/Cabinet.tsx
 import React, { useEffect, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
@@ -5,13 +14,17 @@ import Footer from "../components/Footer";
 import CoursesSection from "../components/CoursesSection";
 import AchievementsSection from "../components/AchievementsSection";
 import CourseModal from "../components/CourseModal";
-import Profile from "./Profile";
-import { useNavigate } from "react-router-dom";
+import MentorWorkspace from '../components/MentorWorkspace';
+import {useProjectSupervisor} from '../components/ProjectMentorRequests';
+import {TeacherOffice,TeacherProjectStats} from './ContestOffice';
+const JuryCabinet=React.lazy(()=>import('./Competitions'));
+import '../components/mentor-access.css';
+
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  Menu, X, ChevronRight, Award, BookOpen, User, Compass,
-  LogOut, Map, Book, FileText, Library, Calendar, Settings, FolderOpen
+  ChevronRight, Award, BookOpen, Calendar, FolderOpen
 } from "lucide-react";
-import coursesData from "../data/coursesData";
+import {usePrograms} from "../lib/programs";
 import { directions } from "../data/directionsData";
 import DirectionSelector from "../components/DirectionSelector";
 import ProjectCard from "../components/ProjectCard";
@@ -28,24 +41,60 @@ interface ProfileData {
   direction?: string | null;
 }
 
-const Cabinet: React.FC = () => {
-  const [user, setUser] = useState<any>(null);
+const Cabinet: React.FC<{onLogin:()=>void;onRegister:()=>void}> = ({onLogin,onRegister}) => {
+  const [user, setUser] = useState<Account|null>(null);
+  const {courses:coursesData,state:source,retry}=usePrograms(Boolean(user));
+  const [mentorAccount,setMentorAccount]=useState<string|null>(null);
+  const [contestAccess,setContestAccess]=useState<{account:string;jury:boolean;teacher:boolean}|null>(null);
+  const accountId=user?.id;
+  const supervisor=useProjectSupervisor(accountId??'');
+  const mentorActive=Boolean(accountId&&(mentorAccount===accountId||supervisor===true));
+  useEffect(()=>{
+    if(!enabled||!accountId)return;
+    const controller=new AbortController();
+    supabase.rpc('edu_mentor_affiliation_status').abortSignal(AbortSignal.any([controller.signal,AbortSignal.timeout(8000)])).then(({data,error})=>{
+      if(!controller.signal.aborted)setMentorAccount(!error&&data?.active===true&&data?.school_student!==true?accountId:null);
+    },()=>{if(!controller.signal.aborted)setMentorAccount(null);});
+    supabase.rpc('edu_contest_role').abortSignal(AbortSignal.any([controller.signal,AbortSignal.timeout(8000)])).then(({data,error})=>{
+      if(!controller.signal.aborted)setContestAccess(!error?{account:accountId,jury:data?.jury===true,teacher:data?.teacher===true}:null);
+    },()=>{if(!controller.signal.aborted)setContestAccess(null);});
+    return()=>controller.abort();
+  },[accountId]);
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [selectedCourse, setSelectedCourse] = useState<any | null>(null);
+  const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
+  const [projectError,setProjectError] = useState(false);
+  const [eventError,setEventError] = useState(false);
+  const [bookmark,setBookmark] = useState<{courseId:number;index:number}|null>(null);
   const [isCourseModalOpen, setIsCourseModalOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState<"courses" | "profile" | "ar" | "vr">("courses");
+  const {hash,search} = useLocation();
+  const canJudge=Boolean(user&&contestAccess?.account===user.id&&contestAccess.jury);
+  const canTeach=Boolean(user&&contestAccess?.account===user.id&&contestAccess.teacher);
+  const cabinetTab=hash==='#jury-office'&&canJudge?'jury':hash==='#teacher-office'&&mentorActive?'teacher':hash==='#leaderboard'?'leaderboard':'overview';
+  const courseFromNotice = new URLSearchParams(search).get('course');
+  const openedNoticeCourse = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (!courseFromNotice) { openedNoticeCourse.current=null; return; }
+    if (loading || !user || openedNoticeCourse.current === courseFromNotice) return;
+    const course = coursesData.find(c=>String(c.id)===courseFromNotice);
+    if (!course) return;
+    openedNoticeCourse.current=courseFromNotice;
+    setSelectedCourse(course);
+    setIsCourseModalOpen(true);
+  }, [courseFromNotice,coursesData,loading,user]);
+  useEffect(() => {
+    if (!user) return;
+    if (hash === '#courses' || hash === '#achievements') document.getElementById(hash.slice(1))?.scrollIntoView();
+    else if (!hash) window.scrollTo({top:0,behavior:"instant"});
+  }, [hash,user]);
   const [isDirectionModalOpen, setIsDirectionModalOpen] = useState(false);
-  const [isLibraryMenuOpen, setIsLibraryMenuOpen] = useState(false);
-  const [upcomingEvents, setUpcomingEvents] = useState<any[]>([]);
+  const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [isAdminMenuOpen, setIsAdminMenuOpen] = useState(false);
-  const [projects, setProjects] = useState<any[]>([]); // состояние для проектов
+  const [projects, setProjects] = useState<Project[]>([]); // состояние для проектов
   const navigate = useNavigate();
 
   // Функция загрузки предстоящих мероприятий
-  const fetchUpcomingEvents = async () => {
+  const fetchUpcomingEvents = React.useCallback(async () => {
     if (!user) {
       setUpcomingEvents([]);
       return;
@@ -56,6 +105,7 @@ const Cabinet: React.FC = () => {
       .select('event_id')
       .eq('user_id', user.id);
 
+    setEventError(Boolean(regError));
     if (regError) {
       console.error('Ошибка получения регистраций:', regError);
       return;
@@ -77,140 +127,106 @@ const Cabinet: React.FC = () => {
       .order('start_time', { ascending: true })
       .limit(3);
 
+    setEventError(Boolean(eventsError));
     if (eventsError) {
       console.error('Ошибка получения мероприятий:', eventsError);
       return;
     }
 
     setUpcomingEvents(events || []);
-  };
+  }, [user]);
 
   // Функция загрузки проектов
-  const fetchProjects = async () => {
+  const fetchProjects = React.useCallback(async () => {
     if (!user) {
       setProjects([]);
       return;
     }
 
-    const { data, error } = await supabase
-      .from('projects')
-      .select(`
-        *,
-        members:project_members(user_id)
-      `)
-      .eq('project_members.user_id', user.id)
-      .order('created_at', { ascending: false })
-      .limit(3);
-
+    const {data,error} = await myProjects(user.id).limit(3);
+    setProjectError(Boolean(error));
     if (error) {
       console.error('Ошибка загрузки проектов:', error);
       return;
     }
     setProjects(data || []);
-  };
+  }, [user]);
 
-  // ========== ИСПРАВЛЕННАЯ ПРОБЛЕМНАЯ ЗОНА ==========
-  // Эффект для загрузки пользователя и профиля
+  const [profileError, setProfileError] = useState(false);
   useEffect(() => {
-    let isMounted = true;
-
-    const fetchUserAndProfile = async () => {
-      try {
-        // 1. Сначала безопасно получаем сессию вместо прямого getUser(), чтобы избежать AuthSessionMissingError
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
-        if (sessionError || !session?.user) {
-          if (isMounted) {
-            setUser(null);
-            const savedDirection = localStorage.getItem('preferredDirection');
-            if (savedDirection) {
-              setProfile({ direction: savedDirection } as ProfileData);
-            } else {
-              setProfile(null);
-            }
-          }
-          return;
-        }
-
-        const currentUser = session.user;
-        if (isMounted) setUser(currentUser);
-
-        // 2. Используем maybeSingle() вместо single(), чтобы не падать, если профиля еще нет в БД
-        const { data: profileData, error: profileError } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", currentUser.id)
-          .maybeSingle();
-
-        if (!profileError && profileData) {
-          if (isMounted) setProfile(profileData);
-        } else if (!profileData) {
-          // Если записи в profiles еще нет — создаем базовую запись, чтобы кабинет и настройки работали
-          const newProfile = {
-            id: currentUser.id,
-            first_name: currentUser.user_metadata?.name?.split(" ")[0] || "",
-            last_name: currentUser.user_metadata?.name?.split(" ")[1] || "",
-            class_num: 1,
-            class_range: "1-8" as const,
-            avatar_url: null,
-            updated_at: new Date().toISOString(),
-          };
-          await supabase.from("profiles").upsert(newProfile);
-          if (isMounted) setProfile(newProfile);
-        }
-
-        // 3. Безопасный вызов проверки админа
-        const { data: adminCheck, error: adminError } = await supabase.rpc('is_admin');
-        if (!adminError && isMounted) {
-          setIsAdmin(!!adminCheck);
-        }
-      } catch (err) {
-        console.error("Ошибка получения данных:", err);
-        if (isMounted) {
-          setUser(null);
-          setProfile(null);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchUserAndProfile();
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (!isMounted) return;
+    const { data } = supabase.auth.onAuthStateChange((_, session) => {
       setUser(session?.user ?? null);
-
-      if (session?.user) {
-        try {
-          const { data: profileData } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", session.user.id)
-            .maybeSingle();
-          if (isMounted && profileData) setProfile(profileData);
-
-          const { data: adminCheck } = await supabase.rpc('is_admin');
-          if (isMounted) setIsAdmin(!!adminCheck);
-        } catch (e) {
-          console.error("Ошибка обновления состояния авторизации:", e);
-        }
-      } else {
-        setProfile(null);
+      if (!session) {
+        setBookmark(null);
+        setSelectedCourse(null);
+        setProjects([]);
         setUpcomingEvents([]);
+        const direction = localStorage.getItem('preferredDirection');
+        setProfile(direction ? { direction } as ProfileData : null);
         setIsAdmin(false);
+        setLoading(false);
       }
     });
-
-    return () => {
-      isMounted = false;
-      authListener?.subscription.unsubscribe();
-    };
+    return () => data.subscription.unsubscribe();
   }, []);
-  // ========== КОНЕЦ ИСПРАВЛЕННОЙ ЗОНЫ ==========
 
+  const userId = user?.id;
+  const positionQueue=React.useRef(Promise.resolve());
+  const [positionError,showPositionError]=useState(false);
+  useEffect(()=>{
+    setBookmark(null);
+    showPositionError(false);
+    if(!enabled || !userId)return;
+    let live=true;
+    call<{courseId:number;index:number}|null>('position',{}).then(position=>{
+      if(live) setBookmark(current=>current??position);
+    }).catch(()=>{if(live)showPositionError(true)});
+    return ()=>{live=false};
+  },[userId]);
+  function remember(courseId:number,index:number){
+    setBookmark({courseId,index});
+    if(!enabled||!userId)return;
+    positionQueue.current=positionQueue.current.then(async()=>{
+      await call('position',{user:userId,courseId,index});
+      showPositionError(false);
+    }).catch(()=>showPositionError(true));
+  }
+  useEffect(() => {
+    if (!userId) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoading(true);
+    setProfile(null);
+    setProfileError(false);
+    setIsAdmin(false);
+    // Keep database calls outside the auth callback to avoid waiting on its lock.
+    void (async()=>{
+      const read=()=>supabase.from('profiles').select('*').eq('id',userId).abortSignal(signal).maybeSingle();
+      try {
+        let result=await read();
+        if(!result.error&&!result.data&&!signal.aborted){
+          const {data:{user:current},error:authError}=await supabase.auth.getUser();
+          if(authError||current?.id!==userId||signal.aborted)throw new Error('Нет действующего сеанса');
+          const name=typeof current.user_metadata.name==='string'?current.user_metadata.name.trim().slice(0,120):'';
+          const [first_name='',...surname]=name.split(/\s+/);
+          const created=await supabase.from('profiles').upsert({id:userId,first_name,last_name:surname.join(' '),class_num:1,class_range:'1-8'},
+            {onConflict:'id',ignoreDuplicates:true}).abortSignal(signal);
+          if(created.error)throw created.error;
+          result=await read();
+        }
+        if(result.error||!result.data)throw new Error('Профиль недоступен');
+        if(!signal.aborted)setProfile(result.data);
+      } catch {
+        if(!signal.aborted)setProfileError(true);
+      } finally {
+        if(!signal.aborted)setLoading(false);
+      }
+    })();
+    supabase.rpc('is_admin').abortSignal(signal).then(({data, error}) => {
+      if (!signal.aborted && !error) setIsAdmin(Boolean(data));
+    });
+    return () => controller.abort();
+  }, [userId]);
   // Отдельный эффект для загрузки мероприятий при изменении user
   useEffect(() => {
     if (user) {
@@ -218,7 +234,7 @@ const Cabinet: React.FC = () => {
     } else {
       setUpcomingEvents([]);
     }
-  }, [user]);
+  }, [user, fetchUpcomingEvents]);
 
   // Отдельный эффект для загрузки проектов при изменении user
   useEffect(() => {
@@ -227,30 +243,16 @@ const Cabinet: React.FC = () => {
     } else {
       setProjects([]);
     }
-  }, [user]);
-
-  // Закрытие выпадающих меню при клике вне их
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement;
-      if (!target.closest('.library-menu') && !target.closest('.admin-menu')) {
-        setIsLibraryMenuOpen(false);
-        setIsAdminMenuOpen(false);
-      }
-    };
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, []);
+  }, [user, fetchProjects]);
 
   const handleDirectionSelect = async (directionId: string) => {
     if (user) {
       const { error } = await supabase
         .from('profiles')
         .update({ direction: directionId })
-        .eq('id', user.id);
+        .eq('id', user.id).select('id').single();
       if (error) {
-        console.error('Ошибка сохранения направления:', error);
-        return;
+        throw new Error('Не удалось сохранить направление. Повторите попытку.');
       }
       setProfile(prev => prev ? { ...prev, direction: directionId } : { direction: directionId } as ProfileData);
     } else {
@@ -259,51 +261,13 @@ const Cabinet: React.FC = () => {
     }
   };
 
-  const handleExitToMain = () => navigate("/");
-
-  const handleStartCourse = (courseId: number) => {
+  const handleStartCourse = (courseId: number, index = 0) => {
     const course = coursesData.find((c) => c.id === courseId);
     if (course) {
+      remember(courseId,Math.max(0,Math.min(index,course.lessons.length-1)));
       setSelectedCourse(course);
       setIsCourseModalOpen(true);
     }
-  };
-
-  const handleGoToProfile = () => {
-    setActiveSection("profile");
-  };
-
-  const handleNavigateToAR = () => {
-    navigate("/ar-module");
-  };
-
-  const handleNavigateToVR = () => {
-    navigate("/vr-module");
-  };
-
-  const handleNavigateToSim = () => {
-    navigate("/simulators");
-  };
-
-  const handleNavigateToMap = () => {
-    navigate("/map");
-  };
-
-  const handleNavigateToGlossary = () => {
-    navigate("/glossary");
-  };
-
-  const handleNavigateToArticles = () => {
-    navigate("/articles");
-  };
-
-  const handleNavigateToBooks = () => {
-    navigate("/books");
-  };
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    navigate("/");
   };
 
   if (loading) {
@@ -317,358 +281,40 @@ const Cabinet: React.FC = () => {
     );
   }
 
-  const displayName = profile
-    ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() ||
-      (user?.email ? user.email.split("@")[0] : "Пользователь")
-    : user?.email
-      ? user.email.split("@")[0]
-      : "Пользователь";
-
-  const getInitials = () => {
-    if (profile?.first_name && profile?.last_name) {
-      return `${profile.first_name[0]}${profile.last_name[0]}`.toUpperCase();
-    }
-    if (profile?.first_name) {
-      return profile.first_name[0].toUpperCase();
-    }
-    if (profile?.last_name) {
-      return profile.last_name[0].toUpperCase();
-    }
-    return String(displayName?.[0] ?? "U").toUpperCase();
-  };
+  if (profileError && user) return (
+    <main role="alert" className="p-10 text-center">
+      Не удалось загрузить профиль.
+      <button className="mx-4 underline" onClick={() => window.location.reload()}>Повторить</button>
+      <button className="underline" onClick={() => navigate('/')}>На главную</button>
+    </main>
+  );
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-gray-50 via-white to-gray-100">
-      <header className="bg-black text-white shadow-2xl sticky top-0 z-50 backdrop-blur-sm bg-opacity-95 border-b border-yellow-500/20">
-        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-          {/* Логотип и название */}
-          <div className="flex items-center space-x-3 group cursor-pointer" onClick={() => navigate("/")}>
-            <div className="relative">
-              <img
-                src={logo}
-                alt="Югра.Нефть"
-                className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-yellow-400 shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3"
-              />
-              <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-white animate-pulse"></div>
-            </div>
-            <div className="flex flex-col">
-              <div>
-                <h1 className="text-base sm:text-lg md:text-xl font-bold leading-tight tracking-tight">
-                  <span className="hidden sm:inline">Личный кабинет</span>
-                  <span className="sm:hidden">ЛК</span>
-                </h1>
-                <h2 className="text-base sm:text-lg md:text-xl font-bold leading-tight tracking-tight text-yellow-400">
-                  «Югра.Нефть»
-                </h2>
-              </div>
-              <p className="text-xs text-gray-300 hidden md:block">Ваши курсы, достижения и прогресс</p>
-            </div>
-          </div>
-
-          {user && (
-            <div className="flex items-center space-x-2 sm:space-x-4">
-              {/* Десктопная навигация */}
-              <nav className="hidden md:flex items-center space-x-1 bg-gray-900/50 rounded-lg p-1">
-                <button
-                  onClick={() => setActiveSection("courses")}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 ${activeSection === "courses"
-                    ? "bg-yellow-500 text-black shadow-lg shadow-yellow-500/50"
-                    : "text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                  }`}
-                >
-                  <BookOpen className="w-4 h-4 inline mr-1" />
-                  Курсы
-                </button>
-                <button
-                  onClick={handleNavigateToAR}
-                  className="px-4 py-2 rounded-lg font-medium transition-all duration-200 text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                >
-                  <Compass className="w-4 h-4 inline mr-1" />
-                  AR
-                </button>
-                <button
-                  onClick={handleNavigateToVR}
-                  className="px-4 py-2 rounded-lg font-medium transition-all duration-200 text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                >
-                  <Compass className="w-4 h-4 inline mr-1" />
-                  VR
-                </button>
-                <button
-                  onClick={handleNavigateToSim}
-                  className="px-4 py-2 rounded-lg font-medium transition-all duration-200 text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                >
-                  <Compass className="w-4 h-4 inline mr-1" />
-                  Симуляторы
-                </button>
-                <button
-                  onClick={handleNavigateToMap}
-                  className="px-4 py-2 rounded-lg font-medium transition-all duration-200 text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                >
-                  <Map className="w-4 h-4 inline mr-1" />
-                  Карта
-                </button>
-
-                {/* Библиотека */}
-                <div className="relative library-menu">
-                  <button
-                    onClick={() => setIsLibraryMenuOpen(!isLibraryMenuOpen)}
-                    className="flex items-center gap-1 px-4 py-2 rounded-lg font-medium transition-all duration-200 text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                  >
-                    <Library className="w-4 h-4 mr-1" />
-                    Библиотека
-                    <ChevronRight className={`w-4 h-4 transition-transform ${isLibraryMenuOpen ? 'rotate-90' : ''}`} />
-                  </button>
-
-                  {isLibraryMenuOpen && (
-                    <div className="absolute top-full right-0 mt-2 w-56 bg-gray-800 rounded-lg shadow-xl border border-gray-700 overflow-hidden z-50">
-                      <button
-                        onClick={() => { handleNavigateToGlossary(); setIsLibraryMenuOpen(false); }}
-                        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-700 transition text-sm text-white"
-                      >
-                        <BookOpen className="w-4 h-4 text-yellow-400" />
-                        <span>Словарь терминов</span>
-                      </button>
-                      <button
-                        onClick={() => { handleNavigateToArticles(); setIsLibraryMenuOpen(false); }}
-                        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-700 transition text-sm text-white"
-                      >
-                        <FileText className="w-4 h-4 text-yellow-400" />
-                        <span>Технические статьи</span>
-                      </button>
-                      <button
-                        onClick={() => { handleNavigateToBooks(); setIsLibraryMenuOpen(false); }}
-                        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-700 transition text-sm text-white"
-                      >
-                        <Book className="w-4 h-4 text-yellow-400" />
-                        <span>Книги и методички</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </nav>
-
-              {/* Профиль и админ-меню */}
-              <div className="flex items-center space-x-2 sm:space-x-3">
-                <div
-                  className="flex items-center gap-2 cursor-pointer group bg-gray-900/50 rounded-full pl-2 pr-3 py-1 hover:bg-gray-800 transition-all duration-300"
-                  onClick={handleGoToProfile}
-                  title="Перейти в профиль"
-                >
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-yellow-400 to-yellow-600 overflow-hidden flex items-center justify-center border-2 border-yellow-400 shadow-lg group-hover:shadow-yellow-400/50 transition-all duration-300">
-                    {profile?.avatar_url ? (
-                      <img src={profile.avatar_url} alt="avatar" className="w-full h-full object-cover" />
-                    ) : (
-                      <span className="text-black font-bold text-lg">{getInitials()}</span>
-                    )}
-                  </div>
-                  <div className="hidden sm:block">
-                    <span className="text-yellow-400 font-medium group-hover:text-yellow-300 transition-colors">
-                      {displayName}
-                    </span>
-                    {profile?.class_num && (
-                      <span className="text-gray-300 text-xs block">{profile.class_num} класс</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Админское меню */}
-                {isAdmin && (
-                  <div className="relative admin-menu">
-                    <button
-                      onClick={() => setIsAdminMenuOpen(!isAdminMenuOpen)}
-                      className="flex items-center gap-1 border border-yellow-500/30 hover:bg-yellow-500 hover:text-black text-yellow-400 font-medium py-2 px-4 rounded-lg transition-all duration-200"
-                    >
-                      <Settings className="w-4 h-4" />
-                      <span>Управление</span>
-                      <ChevronRight className={`w-4 h-4 transition-transform ${isAdminMenuOpen ? 'rotate-90' : ''}`} />
-                    </button>
-
-                    {isAdminMenuOpen && (
-                      <div className="absolute right-0 mt-2 w-48 bg-gray-800 rounded-lg shadow-xl border border-gray-700 overflow-hidden z-50">
-                        <button
-                          onClick={() => { navigate('/admin/events'); setIsAdminMenuOpen(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-700 transition text-sm text-white"
-                        >
-                          <Calendar className="w-4 h-4 text-yellow-400" />
-                          <span>Мероприятия</span>
-                        </button>
-                        <button
-                          onClick={() => { navigate('/admin/courses'); setIsAdminMenuOpen(false); }}
-                          className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-700 transition text-sm text-white"
-                        >
-                          <BookOpen className="w-4 h-4 text-yellow-400" />
-                          <span>Курсы</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                <button
-                  onClick={handleLogout}
-                  className="hidden sm:inline-flex items-center space-x-1 border border-red-500/30 hover:bg-red-500 hover:text-white text-red-400 font-medium py-2 px-4 rounded-lg transition-all duration-200"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>Выйти</span>
-                </button>
-
-                <button
-                  onClick={handleExitToMain}
-                  className="hidden lg:inline-flex border border-yellow-500 hover:bg-yellow-500 hover:text-black text-yellow-500 font-medium py-2 px-4 rounded-lg transition-all duration-200"
-                >
-                  На главную
-                </button>
-
-                <button
-                  className="md:hidden p-2 rounded-lg hover:bg-white/10 transition-colors"
-                  onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                  aria-label="menu"
-                >
-                  {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Мобильное меню */}
-        {isMobileMenuOpen && user && (
-          <div className="md:hidden bg-black border-t border-gray-800 px-4 py-3 animate-slideDown">
-            <nav className="flex flex-col space-y-2">
-              <button
-                onClick={() => { setActiveSection("courses"); setIsMobileMenuOpen(false); }}
-                className={`px-4 py-3 rounded-lg font-medium text-left transition flex items-center ${activeSection === "courses"
-                  ? "bg-yellow-500 text-black"
-                  : "text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                }`}
-              >
-                <BookOpen className="w-5 h-5 mr-3" />
-                Курсы
-              </button>
-              <button
-                onClick={() => { setActiveSection("profile"); setIsMobileMenuOpen(false); }}
-                className={`px-4 py-3 rounded-lg font-medium text-left transition flex items-center ${activeSection === "profile"
-                  ? "bg-yellow-500 text-black"
-                  : "text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                }`}
-              >
-                <User className="w-5 h-5 mr-3" />
-                Профиль
-              </button>
-              <button
-                onClick={() => { handleNavigateToAR(); setIsMobileMenuOpen(false); }}
-                className="px-4 py-3 rounded-lg font-medium text-left transition flex items-center text-yellow-400 hover:bg-yellow-500 hover:text-black"
-              >
-                <Compass className="w-5 h-5 mr-3" />
-                AR-модуль
-              </button>
-              <button
-                onClick={() => { handleNavigateToVR(); setIsMobileMenuOpen(false); }}
-                className="px-4 py-3 rounded-lg font-medium text-left transition flex items-center text-yellow-400 hover:bg-yellow-500 hover:text-black"
-              >
-                <Compass className="w-5 h-5 mr-3" />
-                VR-модуль
-              </button>
-              <button
-                onClick={() => { handleNavigateToSim(); setIsMobileMenuOpen(false); }}
-                className="px-4 py-3 rounded-lg font-medium text-left transition flex items-center text-yellow-400 hover:bg-yellow-500 hover:text-black"
-              >
-                <Compass className="w-5 h-5 mr-3" />
-                Симуляторы
-              </button>
-              <button
-                onClick={() => { handleNavigateToMap(); setIsMobileMenuOpen(false); }}
-                className="px-4 py-3 rounded-lg font-medium text-left transition flex items-center text-yellow-400 hover:bg-yellow-500 hover:text-black"
-              >
-                <Map className="w-5 h-5 mr-3" />
-                Карта месторождений
-              </button>
-
-              {/* Библиотека в мобильном меню */}
-              <div className="border-t border-gray-800 pt-2 mt-2">
-                <div className="px-4 py-2 text-yellow-400 font-bold flex items-center">
-                  <Library className="w-5 h-5 mr-3" />
-                  Библиотека
-                </div>
-                <button
-                  onClick={() => { handleNavigateToGlossary(); setIsMobileMenuOpen(false); }}
-                  className="w-full px-8 py-3 rounded-lg font-medium text-left transition flex items-center text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                >
-                  <BookOpen className="w-4 h-4 mr-3" />
-                  Словарь терминов
-                </button>
-                <button
-                  onClick={() => { handleNavigateToArticles(); setIsMobileMenuOpen(false); }}
-                  className="w-full px-8 py-3 rounded-lg font-medium text-left transition flex items-center text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                >
-                  <FileText className="w-4 h-4 mr-3" />
-                  Технические статьи
-                </button>
-                <button
-                  onClick={() => { handleNavigateToBooks(); setIsMobileMenuOpen(false); }}
-                  className="w-full px-8 py-3 rounded-lg font-medium text-left transition flex items-center text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                >
-                  <Book className="w-4 h-4 mr-3" />
-                  Книги и методички
-                </button>
-
-                {/* Админские пункты в мобильной версии */}
-                {isAdmin && (
-                  <>
-                    <div className="border-t border-gray-800 pt-2 mt-2">
-                      <div className="px-4 py-2 text-yellow-400 font-bold flex items-center">
-                        <Settings className="w-5 h-5 mr-3" />
-                        Управление
-                      </div>
-                      <button
-                        onClick={() => { navigate('/admin/events'); setIsMobileMenuOpen(false); }}
-                        className="w-full px-8 py-3 rounded-lg font-medium text-left transition flex items-center text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                      >
-                        <Calendar className="w-4 h-4 mr-3" />
-                        Мероприятия
-                      </button>
-                      <button
-                        onClick={() => { navigate('/admin/courses'); setIsMobileMenuOpen(false); }}
-                        className="w-full px-8 py-3 rounded-lg font-medium text-left transition flex items-center text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                      >
-                        <BookOpen className="w-4 h-4 mr-3" />
-                        Курсы
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div className="border-t border-gray-800 pt-2 mt-2">
-                <button
-                  onClick={() => { handleExitToMain(); setIsMobileMenuOpen(false); }}
-                  className="w-full px-4 py-3 rounded-lg font-medium text-left transition flex items-center text-yellow-400 hover:bg-yellow-500 hover:text-black"
-                >
-                  На главную
-                </button>
-                <button
-                  onClick={() => { handleLogout(); setIsMobileMenuOpen(false); }}
-                  className="w-full px-4 py-3 rounded-lg font-medium text-left transition flex items-center text-red-400 hover:bg-red-500 hover:text-white"
-                >
-                  <LogOut className="w-5 h-5 mr-3" />
-                  Выйти
-                </button>
-              </div>
-            </nav>
-          </div>
-        )}
-      </header>
+    <div className="desk min-h-screen flex flex-col">
+      <CabinetHeader user={user} profile={profile} isAdmin={isAdmin} />
+      {user && <aside aria-label="Связь и наставничество" className="edu-cabinet-tools">
+        <span>Связь и наставничество</span><Signals recent id={user.id}/>
+      </aside>}
 
       {/* Основной контент */}
-      <main className="flex-grow container mx-auto px-4 py-8 relative">
-        {/* Декоративные элементы */}
-        <div className="absolute top-20 left-0 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob"></div>
-        <div className="absolute top-40 right-0 w-72 h-72 bg-yellow-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob animation-delay-2000"></div>
-
-        {user ? (
+      <main className="flex-grow">
+        {user && <nav className="edu-cabinet-learning-nav" aria-label="Учёба в кабинете">
+          <Link to="/cabinet" aria-current={cabinetTab==='overview'?'page':undefined}>Обзор</Link>
+          <Link to="/cabinet#courses" aria-current={hash==='#courses'?'location':undefined}>Курсы</Link>
+          <Link to="/cabinet#leaderboard" className="edu-learning-leaderboard-link" aria-current={cabinetTab==='leaderboard'?'page':undefined}>Учебный рейтинг</Link>
+          {mentorActive&&<Link to="/cabinet#teacher-office" aria-current={cabinetTab==='teacher'?'page':undefined}>Кабинет педагога</Link>}
+          {canJudge&&<Link to="/cabinet#jury-office" aria-current={cabinetTab==='jury'?'page':undefined}>Кабинет жюри</Link>}
+        </nav>}
+        {user && cabinetTab==='teacher' ? <><section className="mt-6 edu-cabinet-section"><MentorWorkspace accountId={user.id} embedded/></section>{canTeach&&<TeacherOffice key={user.id} embedded/>}</> :
+         user && cabinetTab==='jury' ? <JuryCabinet key={user.id} mode="jury" embedded/> :
+         user && cabinetTab==='leaderboard' ? <StudyLeaderboard key={user.id}/> : user ? (
           <div className="relative z-10">
-            {activeSection === "courses" && (
+            
               <>
+                <StudyOverview courses={!mentorActive&&!profile?.direction?[]:coursesData} key={user.id} userId={user.id} direction={mentorActive?null:profile?.direction}
+                  projects={projects} events={upcomingEvents} eventError={eventError} projectError={projectError}
+                  bookmark={bookmark} start={handleStartCourse} modalOpen={isCourseModalOpen}/>
+                {positionError && <p role="status" className="desk-signals">Не удалось синхронизировать номер урока.</p>}
                 <section id="courses" className="mb-16">
                   <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8">
                     <div>
@@ -676,7 +322,8 @@ const Cabinet: React.FC = () => {
                         <BookOpen className="w-8 h-8 mr-3 text-yellow-500" />
                         Мои курсы
                       </h2>
-                      {profile?.direction && (
+                      {mentorActive&&<p className="text-gray-600 ml-11">Все направления доступны наставнику.</p>}
+                      {!mentorActive&&profile?.direction && (
                         <p className="text-gray-600 ml-11">
                           Направление: <span className="font-semibold text-yellow-600 bg-yellow-50 px-3 py-1 rounded-full">
                             {directions.find(d => d.id === profile.direction)?.name || profile.direction}
@@ -684,32 +331,32 @@ const Cabinet: React.FC = () => {
                         </p>
                       )}
                     </div>
-                    <button
+                    {!mentorActive&&<button
                       onClick={() => setIsDirectionModalOpen(true)}
                       className="mt-3 sm:mt-0 bg-black hover:bg-gray-900 text-yellow-400 px-5 py-2 rounded-lg font-medium transition-all duration-200 flex items-center group"
                     >
                       Сменить направление
                       <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-                    </button>
+                    </button>}
                   </div>
-                  <CoursesSection
+                  {source==='offline' && <p role="status" className="mb-4">Показана встроенная версия программ. <button className="underline" onClick={retry}>Обновить</button></p>}
+                  {source==='loading'?<p role="status">Загружаем программы…</p>:<CoursesSection key={mentorActive?'mentor':profile?.direction??'all'} selectedDirection={profile?.direction} mentor={mentorActive} coursesData={coursesData}
                     onStartCourse={handleStartCourse}
-                    selectedDirection={profile?.direction}
-                  />
+                  />}
                 </section>
 
-                <section id="achievements" className="relative">
-                  <h2 className="text-3xl md:text-4xl font-bold text-gray-800 mb-8 flex items-center">
+                <section id="achievements" className="relative edu-cabinet-achievements">
+                  <h2 className="text-3xl md:text-4xl font-bold text-gray-800 mb-8 flex items-center edu-cabinet-award-title">
                     <Award className="w-8 h-8 mr-3 text-yellow-500" />
                     Мои достижения
                   </h2>
-                  <AchievementsSection />
+                  <AchievementsSection key={user.id} userId={user.id} paused={isCourseModalOpen} courseIds={coursesData.map(course=>course.id)}/>
                 </section>
 
                 {/* Виджет предстоящих мероприятий */}
-                <section className="mt-12">
+                <section id="my-events" className="mt-12 edu-cabinet-section">
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-3xl md:text-4xl font-bold text-gray-800 flex items-center">
+                    <h2 className="text-3xl md:text-4xl font-bold text-gray-800 flex items-center edu-cabinet-events-title">
                       <Calendar className="w-8 h-8 mr-3 text-yellow-500" />
                       Мои мероприятия
                     </h2>
@@ -718,12 +365,6 @@ const Cabinet: React.FC = () => {
                   {upcomingEvents.length === 0 ? (
                     <div className="bg-gray-100 rounded-xl p-8 text-center">
                       <p className="text-gray-500">У вас пока нет запланированных мероприятий</p>
-                      <button
-                        onClick={() => navigate('/events')}
-                        className="mt-4 bg-yellow-500 hover:bg-yellow-600 text-black font-medium py-2 px-6 rounded-lg transition"
-                      >
-                        Перейти к афише
-                      </button>
                     </div>
                   ) : (
                     <>
@@ -749,7 +390,7 @@ const Cabinet: React.FC = () => {
                               )}
                               <div className="flex justify-between items-center">
                                 <span className="text-xs text-gray-500">
-                                  {event.format === 'online' ? '🌐 Онлайн' : '📍 Офлайн'}
+                                  {event.format === 'online' ? 'Онлайн' : 'Очно'}
                                 </span>
                                 <button className="text-yellow-600 hover:text-yellow-700 text-sm font-medium">
                                   Подробнее →
@@ -759,33 +400,21 @@ const Cabinet: React.FC = () => {
                           </div>
                         ))}
                       </div>
-                      <div className="text-center mt-6">
-                        <button
-                          onClick={() => navigate('/events')}
-                          className="inline-flex items-center gap-1 text-yellow-600 hover:text-yellow-700 font-medium"
-                        >
-                          Все мероприятия
-                          <ChevronRight className="w-4 h-4" />
-                        </button>
-                      </div>
                     </>
                   )}
+                  <footer><button type="button" onClick={() => navigate('/events')}>Все мероприятия <ChevronRight size={17}/></button></footer>
                 </section>
 
-                {/* Виджет моих проектов */}
-                <section className="mt-12">
+                {mentorActive?<section className="mt-12 edu-cabinet-section" id="mentor-cabinet">
+                  <div className="flex items-center justify-between mb-6"><h2 className="text-3xl md:text-4xl font-bold text-gray-800 flex items-center edu-cabinet-projects-title"><FolderOpen className="w-8 h-8 mr-3 text-yellow-500" aria-hidden="true"/>Кабинет педагога</h2></div>
+                  <MentorWorkspace key={user.id} accountId={user.id} embedded/>
+                  {canTeach&&<TeacherProjectStats key={'teacher-'+user.id}/>}
+                </section>:canTeach?<TeacherProjectStats key={user.id}/>:<section className="mt-12 edu-cabinet-section">
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-3xl md:text-4xl font-bold text-gray-800 flex items-center">
+                    <h2 className="text-3xl md:text-4xl font-bold text-gray-800 flex items-center edu-cabinet-projects-title">
                       <FolderOpen className="w-8 h-8 mr-3 text-yellow-500" />
                       Мои проекты
                     </h2>
-                    <button
-                      onClick={() => navigate('/projects')}
-                      className="text-yellow-600 hover:text-yellow-700 font-medium text-sm flex items-center gap-1"
-                    >
-                      Все проекты
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
                   </div>
 
                   {projects.length === 0 ? (
@@ -805,19 +434,9 @@ const Cabinet: React.FC = () => {
                       ))}
                     </div>
                   )}
-                </section>
+                  <footer><button type="button" onClick={() => navigate('/projects')}>Все проекты <ChevronRight size={17}/></button></footer>
+                </section>}
               </>
-            )}
-
-            {activeSection === "profile" && (
-              <section className="max-w-4xl mx-auto">
-                <h2 className="text-3xl md:text-4xl font-bold text-gray-800 mb-8 flex items-center">
-                  <User className="w-8 h-8 mr-3 text-yellow-500" />
-                  Профиль пользователя
-                </h2>
-                <Profile />
-              </section>
-            )}
           </div>
         ) : (
           <div className="max-w-md mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden transform transition-all hover:scale-105 duration-300">
@@ -830,10 +449,10 @@ const Cabinet: React.FC = () => {
                 Для доступа к курсам, достижениям и личному кабинету необходимо войти или зарегистрироваться.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                <button onClick={() => navigate("/")} className="bg-black hover:bg-gray-900 text-yellow-400 font-semibold py-3 px-6 rounded-lg transition transform hover:scale-105">
+                <button type="button" onClick={onLogin} className="bg-black hover:bg-gray-900 text-yellow-400 font-semibold py-3 px-6 rounded-lg transition transform hover:scale-105">
                   Войти
                 </button>
-                <button onClick={() => navigate("/")} className="border-2 border-black hover:bg-black hover:text-yellow-400 text-black font-semibold py-3 px-6 rounded-lg transition transform hover:scale-105">
+                <button type="button" onClick={onRegister} className="border-2 border-black hover:bg-black hover:text-yellow-400 text-black font-semibold py-3 px-6 rounded-lg transition transform hover:scale-105">
                   Регистрация
                 </button>
               </div>
@@ -844,15 +463,22 @@ const Cabinet: React.FC = () => {
 
       <Footer />
 
-      <CourseModal isOpen={isCourseModalOpen} onClose={() => setIsCourseModalOpen(false)} course={selectedCourse} />
-      <DirectionSelector
+      {isCourseModalOpen && selectedCourse && <CourseModal initialLesson={bookmark?.index ?? 0}
+        onLessonChange={index=>remember(selectedCourse.id,index)} isOpen={isCourseModalOpen} onClose={() => setIsCourseModalOpen(false)} course={selectedCourse} />}
+      {isDirectionModalOpen && <DirectionSelector
         isOpen={isDirectionModalOpen}
         onClose={() => setIsDirectionModalOpen(false)}
         onSelect={handleDirectionSelect}
         currentDirection={profile?.direction || undefined}
-      />
+      />}
     </div>
   );
 };
 
 export default Cabinet;
+
+
+
+
+
+

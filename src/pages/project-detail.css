@@ -1,0 +1,25 @@
+.project-workspace .project-cover{min-height:245px;background-size:cover;background-position:center;gap:24px}.project-workspace .project-cover>div:first-child{max-width:min(58%,850px)}.project-workspace .project-cover a{font-size:.9rem;width:fit-content}.project-workspace .project-cover section{flex-shrink:0;box-shadow:0 12px 30px #0004}.project-workspace .project-cover h1{font-size:clamp(29px,3vw,49px);text-wrap:balance}.project-workspace .project-panels>section{background:radial-gradient(ellipse at top left,#343c45,#1b2229 80%);border-color:#9dabb847;box-shadow:0 12px 24px #0002}.project-workspace .all-panels{grid-template-columns:minmax(0,1fr);align-items:start}.project-workspace .all-panels .board{grid-row:auto}.project-workspace .project-activity ol{margin-left:6px;padding-left:14px;border-left:1px solid #ffffff30}.project-workspace .project-activity li{position:relative}.project-workspace .project-activity li:before{content:"";position:absolute;left:-18px;top:.65em;width:7px;height:7px;border-radius:50%;background:var(--amber)}.project-workspace .project-activity time{color:#c2cad4;font-size:.82rem}.project-workspace .roster>div{flex-wrap:wrap;border-bottom:1px solid #ffffff16;padding:.4rem 0 .75rem;gap:.5rem}.project-workspace .roster>div>b{min-width:0}.project-workspace .project-panels>.board [id^="task-"]{padding:12px}.project-workspace :focus-visible{outline:2px solid var(--amber);outline-offset:3px}.project-workspace [hidden]{display:none!important}
+@media(min-width:900px){.project-workspace .all-panels{grid-template-columns:minmax(0,1.9fr) minmax(270px,1fr);grid-template-areas:"tasks team" "tasks files" "activity activity";grid-template-rows:auto 1fr auto}.project-workspace .all-panels .board{grid-area:tasks}.project-workspace .all-panels .project-team{grid-area:team}.project-workspace .all-panels .project-files{grid-area:files}.project-workspace .all-panels .project-activity{grid-area:activity}}
+@media(min-width:1300px){.project-workspace .all-panels{grid-template-columns:minmax(0,2.15fr) minmax(245px,1fr) minmax(240px,.95fr);grid-template-areas:"tasks team activity" "tasks files activity";gap:16px}.project-workspace .all-panels:not(:has(.project-activity)){grid-template-columns:minmax(0,2fr) minmax(270px,1fr);grid-template-areas:"tasks team" "tasks files"}.project-workspace .project-panels>section{padding:clamp(14px,1.4vw,23px)}}
+@media(max-width:700px){.project-workspace .project-cover>div:first-child{max-width:none}.project-workspace .project-cover h1{margin-top:20px}.project-workspace .project-cover section{margin-top:17px}.project-workspace .project-panels{gap:12px}.project-workspace .roster>div>button{max-width:100%}}
+/* Project controls: one primary, supporting actions and compact task tools. */
+.project-workspace :is(button,a):focus-visible,.project-workspace label:focus-within{outline:3px solid #ffc357;outline-offset:3px}
+.project-workspace :is(button,label) svg{flex:none}
+.project-workspace .project-panels :is(.switch-board,button.more,button.bg-yellow-500,.project-files label.inline-flex),.project-workspace nav button.open-chat{
+ display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:40px;padding:9px 13px;font-size:14px;font-weight:650;line-height:1.35;border-radius:9px;cursor:pointer;transition:background-color .15s,border-color .15s;
+ background:#ffffff08;color:#eef2f5;border:1px solid #ffffff36
+}
+.project-workspace .project-panels :is(button.more,.project-files label.inline-flex){margin:10px 0}
+.project-workspace .project-panels :is(.switch-board,button.more,button.bg-yellow-500,.project-files label.inline-flex):hover{background:#ffffff17;border-color:#ffffff66}
+.project-workspace nav button.open-chat{min-height:44px;background:#ffbd42;color:#171b21;border-color:transparent;padding-inline:19px}
+.project-workspace nav button.open-chat:hover{background:#ffd275}
+.project-workspace .board .task-content{flex-direction:column;gap:13px}
+.project-workspace .board .task-tools{width:100%;justify-content:flex-end;gap:6px;padding-top:8px;border-top:1px solid #ffffff1f}
+.project-workspace .board .task-tools button{display:grid;place-items:center;width:34px;height:34px;color:#e0e5ea;background:#ffffff09;border:1px solid #ffffff20;border-radius:8px}
+.project-workspace .board .task-tools button:hover{background:#ffffff21}
+.project-workspace .board .task-tools button:last-child:hover{color:#ffb6a4}
+@media(max-width:740px){.project-workspace .board .task-tools button,.project-workspace .project-panels :is(.switch-board,button.more,button.bg-yellow-500,.project-files label.inline-flex){min-width:44px;min-height:44px}}
+@media(max-width:600px) {
+ .project-workspace .board div:has(>button.switch-board) {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .project-workspace .board div:has(>button.switch-board)>h2 {grid-column:1/-1}
+}

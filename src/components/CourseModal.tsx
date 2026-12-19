@@ -1,12 +1,16 @@
 // src/components/CourseModal.tsx
 import React, { useState, useEffect } from 'react';
 import { X, ArrowLeft, ArrowRight, Play } from 'lucide-react';
+import {LessonPractice} from './LessonPractice';
 import CourseContent from './CourseContent';
+import CourseCover from './CourseCover';
+import {courseLessonNote} from '../data/courseLessonNotes';
 import TestComponent from './TestComponent';
 import ResultsComponent from './ResultsComponent';
 import VideoModal from './VideoModal'; // Импортируем VideoModal
 import { Course } from '../types/course';
-import { supabase } from '../lib/supabaseClient';
+import { openAssessment, submitAssessment, type Assessment, type LearningResult } from '../lib/assessment';
+import { keepModalFocus, useNativeModal } from '../lib/nativeModal';
 
 const Toast: React.FC<{
   message: string;
@@ -34,83 +38,74 @@ interface CourseModalProps {
   isOpen: boolean;
   onClose: () => void;
   course: Course | null;
+  initialLesson?: number;
+  onLessonChange?: (index:number)=>void;
 }
 
-const CourseModal: React.FC<CourseModalProps> = ({ isOpen, onClose, course }) => {
-  const [currentLessonIndex, setCurrentLessonIndex] = useState(0);
+const CourseModal: React.FC<CourseModalProps> = ({ isOpen, onClose, course, initialLesson = 0, onLessonChange }) => {
+  const [currentLessonIndex, setCurrentLessonIndex] = useState(initialLesson);
   const [isTestMode, setIsTestMode] = useState(false);
   const [isResultsMode, setIsResultsMode] = useState(false);
-  const [testResults, setTestResults] = useState<{ score: number; total: number; percentage: number } | null>(null);
+  const [testResults, setTestResults] = useState<LearningResult | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastType, setToastType] = useState<'success' | 'error'>('success');
-  const [userId, setUserId] = useState<string | null>(null);
-  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false); // Состояние для видео
+  const [saving,setSaving]=useState(false);
+  const [saveError,setSaveError]=useState('');
+  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
 
-  useEffect(() => {
-    const getUser = async () => {
-      const { data, error } = await supabase.auth.getUser();
-      if (error) console.error('Ошибка при получении пользователя:', error);
-      if (data?.user) setUserId(data.user.id);
-    };
-    getUser();
-  }, []);
+  const [assessment,setAssessment]=useState<Assessment|null>(null);
+  const [testError,setTestError]=useState('');
+  const [testLoad,reloadTest]=useState(0);
+  const attempt=React.useRef<{nonce:string;answers:string}|null>(null);
+  const generation=React.useRef(0);
+  const assessed=course?.assessed;
+  const courseId=course?.id;
+  useEffect(()=>{
+    if(!isOpen || !isTestMode || !assessed || courseId===undefined)return;
+    const controller=new AbortController();
+    setAssessment(null);setTestError('');
+    void openAssessment(courseId,AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])).then(value=>{
+      if(!controller.signal.aborted)setAssessment(value);
+    }).catch((error:Error)=>{
+      if(!controller.signal.aborted)setTestError(error.message);
+    });
+    return ()=>controller.abort();
+  },[courseId,assessed,isOpen,isTestMode,testLoad]);
 
-  const handleTestSubmit = async (score: number, total: number) => {
-    if (!course || !userId) {
-      setToastType('error');
-      setToastMessage('❌ Войдите в аккаунт, чтобы сохранить результат');
+  const handleTestSubmit = async (answers:number[]) => {
+    if(!course || saving || !answers.length)return;
+    setSaveError('');
+    if(!course.assessed){
+      const total=course.test.questions.length;
+      const score=answers.filter((answer,i)=>answer===course.test.questions[i]?.correct).length;
+      if(total!==answers.length)return;
+      setTestResults({score,total,percentage:Math.floor(score*100/total),passed:score*100>=70*total,certificate_id:null,practice:true});
+      setIsTestMode(false);setIsResultsMode(true);
       return;
     }
-
-    const percentage = Math.round((score / total) * 100);
-    setTestResults({ score, total, percentage });
-    setIsTestMode(false);
-    setIsResultsMode(true);
-
-    const { data: userData } = await supabase.auth.getUser();
-    const userName =
-      userData?.user?.user_metadata?.full_name ||
-      userData?.user?.email ||
-      'Без имени';
-
-    const payload = {
-      user_id: userId,
-      user_name: userName,
-      course_id: Number(course.id),
-      score,
-      total,
-      percentage,
-      updated_at: new Date().toISOString(),
-    };
-
+    if(!assessment)return;
+    const active=generation.current;
+    setSaving(true);
     try {
-      await supabase.from('progress').upsert([payload], { onConflict: ['user_id', 'course_id'] });
-
-      if (percentage >= 70) {
-        const achievementPayload = {
-          user_id: userId,
-          achievement_id: String(course.id),
-          earned_at: new Date().toISOString(),
-        };
-
-        await supabase
-          .from('user_achievements')
-          .upsert([achievementPayload], { onConflict: ['user_id', 'achievement_id'] });
-
-        setToastType('success');
-        setToastMessage('✅ Прогресс и достижение сохранены!');
-      } else {
-        setToastType('success');
-        setToastMessage('✅ Прогресс сохранен!');
-      }
-    } catch (err: any) {
-      console.error('Ошибка при сохранении:', err);
-      setToastType('error');
-      setToastMessage('❌ Ошибка при сохранении результата');
+      const key=JSON.stringify(answers);
+      if(attempt.current?.answers!==key)attempt.current={nonce:crypto.randomUUID(),answers:key};
+      const result=await submitAssessment(course.id,assessment.revision,attempt.current.nonce,answers);
+      if(active!==generation.current)return;
+      setTestResults(result);
+      setIsTestMode(false);
+      setIsResultsMode(true);
+      setToastType('success');
+      setToastMessage('Результат сохранён');
+    } catch(error) {
+      if(active===generation.current)setSaveError(error instanceof Error?error.message:'Не удалось сохранить результат.');
+    } finally {
+      if(active===generation.current)setSaving(false);
     }
   };
 
   const handleRestart = () => {
+    attempt.current=null;setAssessment(null);setSaveError('');
+    onLessonChange?.(0);
     setCurrentLessonIndex(0);
     setIsTestMode(false);
     setIsResultsMode(false);
@@ -121,6 +116,7 @@ const CourseModal: React.FC<CourseModalProps> = ({ isOpen, onClose, course }) =>
   const handleNextLesson = () => {
     if (!course) return;
     if (currentLessonIndex < course.lessons.length - 1) {
+      onLessonChange?.(currentLessonIndex+1);
       setCurrentLessonIndex((prev) => prev + 1);
     } else {
       setIsTestMode(true);
@@ -128,27 +124,23 @@ const CourseModal: React.FC<CourseModalProps> = ({ isOpen, onClose, course }) =>
   };
 
   const handlePrevLesson = () => {
-    if (currentLessonIndex > 0) setCurrentLessonIndex((prev) => prev - 1);
-  };
-
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget) {
-      onClose();
+    if (currentLessonIndex > 0) {
+      onLessonChange?.(currentLessonIndex-1);
+      setCurrentLessonIndex((prev) => prev - 1);
     }
   };
 
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, onClose]);
-
+  const dialog = useNativeModal(isOpen && !!course);
+  const reader = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (!isOpen || !reader.current) return;
+    reader.current.scrollTop = 0;
+    reader.current.focus({preventScroll:true});
+  }, [isOpen,currentLessonIndex,isTestMode,isResultsMode]);
   useEffect(() => {
     if (!isOpen) {
+      generation.current+=1;
+      attempt.current=null;setAssessment(null);setSaving(false);setSaveError('');setTestError('');
       setCurrentLessonIndex(0);
       setIsTestMode(false);
       setIsResultsMode(false);
@@ -158,6 +150,8 @@ const CourseModal: React.FC<CourseModalProps> = ({ isOpen, onClose, course }) =>
     }
   }, [isOpen]);
 
+  const material=course?.lessons[currentLessonIndex];
+  const note=material?.content.startsWith('<h5>Цель урока</h5>') ? undefined : courseLessonNote(course?.key,material?.title??'');
   const progressPercentage = course ? ((currentLessonIndex + 1) / course.lessons.length) * 100 : 0;
 
   if (!course) return null;
@@ -167,12 +161,8 @@ const CourseModal: React.FC<CourseModalProps> = ({ isOpen, onClose, course }) =>
 
   return (
     <>
-      {toastMessage && (
-        <Toast message={toastMessage} type={toastType} onClose={() => setToastMessage(null)} />
-      )}
-
       {/* Модальное окно с видео */}
-      {videoUrl && (
+      {videoUrl && !isTestMode && !isResultsMode && (
         <VideoModal
           isOpen={isVideoModalOpen}
           onClose={() => setIsVideoModalOpen(false)}
@@ -181,17 +171,19 @@ const CourseModal: React.FC<CourseModalProps> = ({ isOpen, onClose, course }) =>
         />
       )}
 
-      <div
-        className={`fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 ${
-          isOpen ? 'visible opacity-100' : 'invisible opacity-0'
-        } transition-all duration-300`}
-        onClick={handleBackdropClick}
-      >
-        <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 transform transition-all max-h-[90vh] overflow-y-auto relative">
+      <dialog ref={dialog} className="edu-native-layer edu-course-layer" aria-label={course.title}
+        onCancel={event => {event.preventDefault(); if (!isVideoModalOpen) onClose();}}
+        onKeyDown={keepModalFocus}
+        onClick={event => {if (event.target === event.currentTarget) onClose();}}>
+        <div ref={reader} tabIndex={-1} className="lesson-reader edu-editorial-reader outline-none rounded-2xl shadow-xl w-full mx-2 md:mx-4 max-h-[92dvh] overflow-y-auto relative">
+      {toastMessage && (
+        <Toast message={toastMessage} type={toastType} onClose={() => setToastMessage(null)} />
+      )}
+
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900 p-2 rounded-full transition-colors"
-            title="Закрыть"
+            className="edu-reader-close"
+            aria-label="Закрыть"
           >
             <X className="w-5 h-5" />
           </button>
@@ -205,19 +197,14 @@ const CourseModal: React.FC<CourseModalProps> = ({ isOpen, onClose, course }) =>
               onRestart={handleRestart}
             />
           ) : (
-            <div className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-2xl font-bold">{course.title}</h3>
-                <button
-                  onClick={onClose}
-                  className="lg:hidden text-gray-500 hover:text-gray-700"
-                >
-                  <X />
-                </button>
+            <div className="edu-reader-shell">
+              <div className="edu-reader-course-name"><p>ЮГРА.НЕФТЬ · КУРС</p>
+                <h3>{course.title}</h3>
+
               </div>
 
               {/* Кнопка для видео - показываем только если есть видео */}
-              {videoUrl ? (
+              {videoUrl && !isTestMode ? (
                 <div className="mb-6">
                   <button
                     onClick={() => setIsVideoModalOpen(true)}
@@ -227,29 +214,62 @@ const CourseModal: React.FC<CourseModalProps> = ({ isOpen, onClose, course }) =>
                     <span className="text-lg">Смотреть видеолекцию</span>
                   </button>
                 </div>
-              ) : (
-                <div className="mb-6 p-4 bg-gray-100 rounded-lg text-center text-gray-500">
-                  Видео для этого курса пока не добавлено
-                </div>
-              )}
+              ) : null}
 
-              <div className="w-full bg-gray-200 rounded-full h-2 mb-4">
+              <div className="edu-reader-progress" aria-hidden="true">
                 <div
-                  className="bg-yellow-500 h-2 rounded-full transition-all duration-500"
+                  className="edu-reader-progress__fill"
                   style={{ width: `${isTestMode ? 100 : progressPercentage}%` }}
                 ></div>
               </div>
 
               {isTestMode ? (
-                <TestComponent test={course.test} onSubmit={handleTestSubmit} />
+                <fieldset disabled={saving}>
+                  {!course.assessed && <p className="mb-4 note">Тренировочный тест. Результат не сохраняется и сертификат не выдаётся.</p>}
+                  {course.assessed && !assessment ? (testError
+                    ? <p role="alert">{testError} <button type="button" className="underline" onClick={()=>reloadTest(i=>i+1)}>Повторить</button></p>
+                    : <p role="status">Загружаем итоговый тест…</p>)
+                    : <TestComponent test={assessment ?? course.test} onSubmit={handleTestSubmit} />}
+                  {saving && <p role="status">Сохраняем результат…</p>}
+                  {saveError && <p className="mt-3 bg-red-50 p-3 rounded-xl text-red-800" role="alert">{saveError}</p>}
+                </fieldset>
               ) : (
-                <CourseContent lesson={course.lessons[currentLessonIndex]} />
+                <div className="edu-lesson-layout">
+                  <aside className="edu-lesson-outline" aria-label="Программа курса">
+                    <CourseCover course={course}/>
+                    <div className="edu-lesson-outline__body">
+                      <h4>Программа курса</h4>
+                      <ol>
+                        {course.lessons.map((lesson, index) => (
+                          <li key={index} aria-current={index === currentLessonIndex ? 'step' : undefined}>
+                            <span aria-hidden="true">{index + 1}</span><span>{lesson.title}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  </aside>
+                  <article className="edu-lesson-reading">
+                    <div className="edu-reader-mobile-cover"><CourseCover course={course}/></div>
+                    <p className="edu-lesson-counter">Урок {currentLessonIndex + 1} из {course.lessons.length}</p>
+                    <h4 className="edu-lesson-heading" data-lesson><span className="sr-only">{currentLessonIndex+1} / {course.lessons.length} · </span>{course.lessons[currentLessonIndex].title}</h4>
+                    {note&&<p className="edu-lesson-goal"><strong>Цель урока</strong> {note.goal}</p>}
+                    {note&&<h5 className="edu-lesson-subheading">Разбор темы</h5>}
+                    <div className="edu-lesson-text"><CourseContent lesson={course.lessons[currentLessonIndex]} /></div>
+                    {note&&<section className="edu-lesson-example">
+                      <h5 className="edu-lesson-subheading">Пример с разбором</h5>
+                      <p>{note.example}</p>
+                      <p className="edu-lesson-takeaway"><strong>Что запомнить</strong> {note.takeaway}</p>
+                    </section>}
+                    <LessonPractice course={course} index={currentLessonIndex}/>
+                    {course.lessons[currentLessonIndex+1]&&<p className="edu-lesson-next">Далее · {course.lessons[currentLessonIndex+1].title}</p>}
+                  </article>
+                </div>
               )}
 
-              <div className="mt-6 flex justify-between items-center">
+              <div className="edu-reader-footer">
                 {!isTestMode && (
                   <button
-                    className={`flex items-center space-x-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded-lg transition ${
+                    className={`edu-reader-prev ${
                       currentLessonIndex === 0 ? 'invisible' : 'visible'
                     }`}
                     onClick={handlePrevLesson}
@@ -261,7 +281,7 @@ const CourseModal: React.FC<CourseModalProps> = ({ isOpen, onClose, course }) =>
 
                 {!isTestMode && (
                   <button
-                    className="flex items-center space-x-1 ml-auto bg-yellow-500 hover:bg-yellow-600 text-black font-medium py-2 px-6 rounded-lg transition"
+                    className="edu-reader-next"
                     onClick={handleNextLesson}
                   >
                     <span>{currentLessonIndex === course.lessons.length - 1 ? 'Начать тест' : 'Далее'}</span>
@@ -272,9 +292,12 @@ const CourseModal: React.FC<CourseModalProps> = ({ isOpen, onClose, course }) =>
             </div>
           )}
         </div>
-      </div>
+      </dialog>
     </>
   );
 };
 
 export default CourseModal;
+
+
+

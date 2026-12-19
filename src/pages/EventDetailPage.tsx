@@ -1,30 +1,31 @@
+import { eventRegistrationMessage, eventRegistrationState } from '../lib/eventRegistration';
+import './events-editorial.css';
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 import { Event } from '../types/event';
-import { Calendar, Clock, Users, MapPin, ExternalLink, ArrowLeft } from 'lucide-react';
+import { Calendar, Clock, Users, MapPin, ExternalLink, ArrowLeft, ArrowDown, Check } from 'lucide-react';
 
-export const EventDetailPage: React.FC = () => {
+export const EventDetailPage = ({onLogin}:{onLogin:()=>void}) => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+  const [failed,setFailed] = useState(false);
+  const [authDenied,setAuthDenied]=useState(false);
   const [event, setEvent] = useState<Event | null>(null);
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<import('@supabase/supabase-js').User|null>(null);
   const [isRegistered, setIsRegistered] = useState(false);
 
-  useEffect(() => {
-    fetchEvent();
-    fetchUser();
-  }, [id]);
-
-  const fetchEvent = async () => {
+  const fetchEvent = React.useCallback(async () => {
     if (!id) return;
-    const { data } = await supabase.from('events').select('*').eq('id', id).single();
+    setLoading(true);
+    const { data,error,status } = await supabase.from('events').select('*').eq('id', id).maybeSingle();
+    setFailed(Boolean(error));
+    setAuthDenied(Boolean(error) && (status===401 || status===403));
     setEvent(data);
     setLoading(false);
-  };
+  }, [id]);
 
-  const fetchUser = async () => {
+  const fetchUser = React.useCallback(async () => {
     const { data } = await supabase.auth.getUser();
     setUser(data.user);
     if (data.user && id) {
@@ -36,149 +37,88 @@ export const EventDetailPage: React.FC = () => {
         .maybeSingle();
       setIsRegistered(!!reg);
     }
-  };
+  }, [id]);
 
-  const handleRegister = async () => {
-    if (!user) {
-      navigate('/?login');
-      return;
-    }
+  useEffect(()=>{void fetchEvent()},[fetchEvent,user?.id]);
+  useEffect(()=>{
+    const {data}=supabase.auth.onAuthStateChange((_,session)=>{
+      setUser(session?.user ?? null);
+      if (!session) setIsRegistered(false);
+    });
+    return ()=>data.subscription.unsubscribe();
+  },[]);
+  useEffect(()=>{if(user?.id)void fetchUser()},[user?.id,fetchUser]);
+
+  const [registrationPending, setRegistrationPending] = useState(false);
+  const [registrationNotice, setRegistrationNotice] = useState('');
+  const changeRegistration = async (register: boolean) => {
+    if (!user) { onLogin(); return; }
+    if (!id || registrationPending) return;
+    setRegistrationPending(true);
+    setRegistrationNotice('');
     try {
-      const { error } = await supabase.rpc('register_for_event', {
+      const { error } = await supabase.rpc(register ? 'register_for_event' : 'cancel_registration', {
         p_event_id: id,
         p_user_id: user.id
       });
       if (error) throw error;
-      setIsRegistered(true);
-      fetchEvent(); // обновить счётчик участников
-    } catch (err: any) {
-      alert(err.message);
+      setIsRegistered(register);
+      setRegistrationNotice(register ? 'Вы записаны на мероприятие.' : 'Запись отменена.');
+    } catch (error) {
+      setRegistrationNotice(eventRegistrationMessage(error, register));
+    } finally {
+      setRegistrationPending(false);
+      void fetchEvent();
     }
   };
 
-  const handleCancel = async () => {
-    if (!user) return;
-    const { error } = await supabase.rpc('cancel_registration', {
-      p_event_id: id,
-      p_user_id: user.id
-    });
-    if (error) {
-      alert(error.message);
-    } else {
-      setIsRegistered(false);
-      fetchEvent();
-    }
-  };
+  const guestDenied=authDenied && !user;
+  if (loading) return <main className="edu-afisha"><div className="edu-afisha-frame"><div className="edu-afisha-panel edu-afisha-state" role="status">Загрузка события…</div></div></main>;
+  if (!event) return <main className="edu-afisha"><div className="edu-afisha-frame">
+    <Link to="/events" className="edu-afisha-link"><ArrowLeft aria-hidden="true"/> К афише</Link>
+    <section className="edu-afisha-panel edu-afisha-state">
+      <p className="edu-afisha-overline">Афиша</p>
+      <h1 className="edu-afisha-section-title">{guestDenied ? 'Войдите, чтобы открыть событие' : failed ? 'Не удалось загрузить мероприятие' : 'Мероприятие не найдено'}</h1>
+      {guestDenied ? <button type="button" className="edu-afisha-cta" onClick={onLogin}>Войти в аккаунт</button> : failed && <button type="button" className="edu-afisha-secondary" onClick={()=>void fetchEvent()}>Повторить</button>}
+    </section>
+  </div></main>;
 
-  if (loading) return <div className="text-center py-12">Загрузка...</div>;
-  if (!event) return <div className="text-center py-12">Мероприятие не найдено</div>;
-
-  const start = new Date(event.start_time);
-  const end = new Date(event.end_time);
-  const isUpcoming = start > new Date();
-  const isPast = end < new Date();
-
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-900 to-black text-white">
-      <div className="container mx-auto px-4 py-6">
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-gray-400 hover:text-yellow-400 transition mb-4"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Назад
-        </button>
-
-        <div className="bg-gray-800/30 border border-gray-700 rounded-xl p-6 md:p-8">
-          <h1 className="text-3xl md:text-4xl font-bold text-yellow-400 mb-4">{event.title}</h1>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            <div className="md:col-span-2 space-y-4">
-              <p className="text-gray-300">{event.description}</p>
-
-              {event.speaker_name && (
-                <div className="bg-gray-700/30 p-4 rounded-lg">
-                  <h3 className="text-lg font-bold text-yellow-400 mb-2">Спикер</h3>
-                  <p className="text-white">{event.speaker_name}</p>
-                  <p className="text-gray-400">{event.speaker_position}, {event.speaker_company}</p>
-                </div>
-              )}
-
-              {event.tags && event.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {event.tags.map(tag => (
-                    <span key={tag} className="bg-gray-700 text-gray-300 px-3 py-1 rounded-full text-sm">
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-4">
-              <div className="bg-gray-700/30 p-4 rounded-lg">
-                <h3 className="text-lg font-bold text-yellow-400 mb-3">Детали</h3>
-                <div className="space-y-2 text-gray-300">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-yellow-400" />
-                    <span>{start.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-yellow-400" />
-                    <span>{start.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })} – {end.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-yellow-400" />
-                    <span>Участников: {event.current_participants} / {event.max_participants}</span>
-                  </div>
-                  {event.format === 'online' && event.platform && (
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-yellow-400" />
-                      <span>Онлайн, {event.platform}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {isUpcoming && !isPast && (
-                <div className="bg-gray-700/30 p-4 rounded-lg">
-                  {isRegistered ? (
-                    <div className="text-center">
-                      <p className="text-green-400 mb-2">Вы зарегистрированы</p>
-                      <button
-                        onClick={handleCancel}
-                        className="w-full bg-red-500/20 hover:bg-red-500/30 text-red-400 font-medium py-2 px-4 rounded-lg transition"
-                      >
-                        Отменить запись
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={handleRegister}
-                      disabled={event.current_participants >= event.max_participants}
-                      className="w-full bg-yellow-500 hover:bg-yellow-600 text-black font-bold py-3 px-4 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {event.current_participants >= event.max_participants ? 'Мест нет' : 'Записаться'}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {isPast && event.recording_url && (
-                <a
-                  href={event.recording_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block bg-gray-700/30 hover:bg-gray-700/50 p-4 rounded-lg text-center"
-                >
-                  <span className="text-yellow-400 font-medium">Смотреть запись</span>
-                  <ExternalLink className="inline w-4 h-4 ml-2" />
-                </a>
-              )}
-            </div>
-          </div>
+  const { full,closed } = eventRegistrationState(event);
+  const start=new Date(event.start_time),end=new Date(event.end_time);
+  const isUpcoming=start>new Date(),isPast=end<new Date();
+  const date=start.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const format={online:'Онлайн',offline:'Очно',hybrid:'Онлайн и очно'}[event.format];
+  return <main className="edu-afisha">
+    <div className="edu-afisha-frame">
+      <Link to="/events" className="edu-afisha-link"><ArrowLeft aria-hidden="true"/> К афише</Link>
+      <header className="edu-afisha-hero">
+        <div className="edu-afisha-hero-copy">
+          <p className="edu-afisha-kicker">Афиша · {event.status==='cancelled'?'Отменено':isPast?'Прошедшее событие':isUpcoming?'Предстоящее событие':'Сейчас проходит'}</p>
+          <h1>{event.title}</h1><p><time dateTime={event.start_time}>{date}</time>{format && ' · '+format}</p>
+          <div className="edu-afisha-actions"><a className="edu-afisha-cta" href="#event-participation">{isUpcoming?'Участие и детали':'Детали события'} <ArrowDown size={17} aria-hidden="true"/></a></div>
         </div>
+      </header>
+      <div className="edu-afisha-detail">
+        <div className="edu-afisha-panel">
+          <section><h2>О мероприятии</h2><p>{event.description || 'Описание пока не добавлено.'}</p></section>
+          {event.speaker_name && <section><h3>Спикер</h3><p><strong>{event.speaker_name}</strong></p><p>{[event.speaker_position,event.speaker_company].filter(Boolean).join(', ')}</p></section>}
+          {!!event.tags?.length && <section><h3>Темы</h3><div className="edu-afisha-row">{event.tags.map(tag=><span key={tag} className="edu-afisha-pill">{tag}</span>)}</div></section>}
+        </div>
+        <aside id="event-participation" className="edu-afisha-panel"><h2>Участие</h2>
+          <ul className="edu-afisha-meta">
+            <li><Calendar aria-hidden="true"/>{date}</li>
+            <li><Clock aria-hidden="true"/>{start.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})} – {end.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</li>
+            <li><MapPin aria-hidden="true"/>{format}{event.platform && ' · '+event.platform}</li>
+            <li><Users aria-hidden="true"/>Участников: {event.current_participants ?? 0}{event.max_participants == null ? '' : ' / '+event.max_participants}</li>
+          </ul>
+          {registrationNotice && <p role="status" className="edu-afisha-notice">{registrationNotice}</p>}
+          {isUpcoming && !isPast && event.status!=='cancelled' && <div className="edu-afisha-participation edu-afisha-row">
+            {isRegistered ? <><span className="edu-afisha-booked"><Check aria-hidden="true"/> Вы зарегистрированы</span><button className="edu-afisha-secondary" type="button" disabled={registrationPending} onClick={()=>void changeRegistration(false)}>Отменить запись</button></>
+              : <button className="edu-afisha-cta" type="button" disabled={registrationPending||full||closed} onClick={()=>void changeRegistration(true)}>{registrationPending?'Подождите…':closed?'Запись закрыта':full?'Мест нет':'Записаться'}</button>}
+          </div>}
+          {isPast && event.recording_url && <a className="edu-afisha-link" href={event.recording_url} target="_blank" rel="noopener noreferrer">Смотреть запись <ExternalLink aria-hidden="true"/></a>}
+        </aside>
       </div>
     </div>
-  );
+  </main>;
 };

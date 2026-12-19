@@ -1,49 +1,51 @@
-import React from 'react';
+import { ArrowRight, GraduationCap, Laptop, Users, Star, Play } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { FieldCopy } from './SectionIntro';
+import './landing.css';
 
-const HeroSection: React.FC = () => {
-  return (
-    <section className="relative bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 text-black overflow-hidden py-20 md:py-28">
-      {/* Волнистый чёрный элемент внизу */}
-      <div className="absolute bottom-0 left-0 right-0 text-black">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320" className="w-full h-auto fill-black opacity-10">
-          <path d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,154.7C960,171,1056,181,1152,170.7C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
-        </svg>
+const paths = [
+  { Icon: GraduationCap, title: 'Профильные курсы', text: 'От основ до современных технологий', to: '/courses' },
+  { Icon: Laptop, title: 'Инженерные симуляторы', text: 'Практика на цифровых моделях', to: '/simulators' },
+  { Icon: Users, title: 'Исследовательские проекты', text: 'Командная работа и обмен опытом', to: '/projects' },
+  { Icon: Star, title: 'Развитие в отрасли', text: 'Выбор профессии и направления', to: '/career-test' },
+];
+
+export default function HeroSection() {
+  return <>
+    <section className="field" aria-labelledby="academy-title">
+      <picture>
+        <source media="(max-width: 700px)" srcSet="/images/rig-960.webp" />
+        <img src="/images/rig-1751.webp" alt="" width="1751" height="898" />
+      </picture>
+      <svg className="strata" viewBox="0 0 1000 510" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <pattern id="paper" width="24" height="24" patternUnits="userSpaceOnUse">
+            <path d="M24 0H0V24" stroke="#fff" strokeOpacity=".21" strokeWidth=".6" fill="none"/>
+          </pattern>
+        </defs>
+        <path fill="url(#paper)" d="M200 421Q360 337 480 348T717 310L1000 312V480H200Z"/>
+        {Array.from({length:6}, (_,i) => <path key={i} transform={'translate(0 '+i*4+')'} d="M30 453Q270 396 400 364T630 320T830 313T1000 307" stroke="white" strokeWidth=".5" opacity=".22" fill="none"/>)}
+        <path d="M717 302V411" stroke="#ffcb69" strokeWidth="1.4" className="well"/>
+        <path d="M600 124h16m-8 -8v16M867 215h22m-11 -11v22M603 253h10m-5 -5v10" stroke="white" opacity=".8"/>
+        <g fill="white" fontSize="8">
+          {['0 м','1 000 м','2 000 м','3 000 м'].map((label,i)=><g key={label} transform={'translate(922 '+(332+i*29)+')'}>
+            <path d={i===3?'M0 0h6':'M6 0H0V29'} stroke="white" strokeWidth=".5" fill="none"/>
+            <text x="10" y="3">{label}</text>
+          </g>)}
+        </g>
+      </svg>
+      <FieldCopy id="academy-title" label="Технологическая академия Югры"
+        title={<>Цифровая<br/> образовательная среда<br/> <span>Югра.нефть</span></>}
+        description={<>Современное инженерное образование<br/> для нефтегазовой отрасли</>}>
+        <Link to="/courses">Посмотреть курсы <ArrowRight/></Link>
+        <a href="#about">О платформе <Play size={19}/></a>
+      </FieldCopy>
+      <div className="directions">
+        {paths.map(({Icon,title,text,to})=>{
+          const content = <><Icon strokeWidth={1.35}/><span><strong>{title}</strong>{text}</span></>;
+          return to.startsWith('#') ? <a key={to} href={to}>{content}</a> : <Link state={{fromHome:true}} key={to} to={to}>{content}</Link>;
+        })}
       </div>
-
-      {/* Основной контент */}
-      <div className="container mx-auto px-4 relative z-10">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-4xl md:text-6xl font-extrabold mb-6 leading-tight">
-            <span className="inline-block animate-fadeInUp">Цифровая образовательная платформа</span>
-            <br />
-            {/* Увеличен фон надписи: px-4 заменён на px-8 */}
-            <span className="bg-black text-yellow-400 px-8 py-2 rounded-lg inline-block mt-2 shadow-2xl animate-fadeInUp animation-delay-200">
-              «Югра.Нефть»
-            </span>
-          </h1>
-          <p className="text-xl md:text-2xl mb-10 text-black/80 max-w-3xl mx-auto animate-fadeInUp animation-delay-400">
-            Изучайте нефтегазовую отрасль с помощью интерактивных курсов, тестов и достижений. Получайте сертификаты и становитесь экспертом!
-          </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-4 animate-fadeInUp animation-delay-600">
-            {/* Кнопка изменена: теперь всегда чёрная с жёлтым текстом */}
-            <a
-              href="#about"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="bg-black text-yellow-400 hover:bg-gray-900 font-bold py-4 px-8 rounded-full transition transform hover:scale-110 hover:shadow-xl flex items-center justify-center text-lg border-2 border-black"
-            >
-              Узнать больше
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* Чёрная полоска вверху для акцента */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-black"></div>
     </section>
-  );
-};
-
-export default HeroSection;
+  </>;
+}

@@ -1,66 +1,34 @@
-// src/pages/MapPage.tsx
-import React from 'react';
 import FieldMap from '../components/FieldMap';
-import { oilFieldsData } from '../types/field'; // Правильный импорт
-import { ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { oilFieldsData } from '../types/field';
+import { ArrowDown, ArrowLeft, Landmark, MapPin } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useNavigationOrigin } from '../lib/navigationOrigin';
+import './atlas.css';
 
-const MapPage: React.FC = () => {
-  const navigate = useNavigate();
-
+export default function MapPage() {
+  const origin = useNavigationOrigin();
+  const museums = oilFieldsData.filter(field => field.production.annual === 0).length;
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-900 to-black text-white">
-      {/* Шапка */}
-      <div className="container mx-auto px-4 py-6">
-        <button
-          onClick={() => navigate(-1)}
-          className="flex items-center gap-2 text-gray-400 hover:text-yellow-400 transition mb-4"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Назад
-        </button>
-
-        <h1 className="text-4xl font-bold mb-2">
-          <span className="text-yellow-400">3D-карта</span> месторождений ХМАО
-        </h1>
-        <p className="text-gray-400 mb-8">
-          Кликните на месторождение, чтобы узнать подробности и перейти к симулятору добычи
-        </p>
-      </div>
-
-      {/* Карта */}
-      <div className="container mx-auto px-4 pb-12">
-        <FieldMap fields={oilFieldsData} />
-      </div>
-
-      {/* Дополнительная информация */}
-      <div className="container mx-auto px-4 pb-20">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-gray-800/50 rounded-xl p-6 border border-gray-700">
-            <h3 className="text-xl font-bold text-yellow-400 mb-3">Самотлорское</h3>
-            <p className="text-gray-300 text-sm">
-              Легендарное месторождение, открытое в 1965 году. За 60 лет добыто более 2,8 млрд тонн нефти.
-              Сегодня здесь применяются технологии "Интеллектуального месторождения".
-            </p>
-          </div>
-          <div className="bg-gray-800/50 rounded-xl p-6 border border-gray-700">
-            <h3 className="text-xl font-bold text-yellow-400 mb-3">Приобское</h3>
-            <p className="text-gray-300 text-sm">
-              Гигантское месторождение с запасами 5 млрд тонн. Разделено рекой Обь на две части,
-              разрабатывается "Роснефтью" и "Газпром нефтью".
-            </p>
-          </div>
-          <div className="bg-gray-800/50 rounded-xl p-6 border border-gray-700">
-            <h3 className="text-xl font-bold text-yellow-400 mb-3">Цифровые технологии</h3>
-            <p className="text-gray-300 text-sm">
-              На месторождениях ХМАО активно внедряются цифровые двойники, нейросети для оптимизации добычи
-              и 3D-моделирование геологических объектов.
-            </p>
-          </div>
+    <main className="edu-atlas">
+      <div className="atlas-mast edu-full-band">
+        <div className="atlas-width">
+          <Link className="atlas-back" to={origin === 'cabinet' ? '/cabinet' : '/'}><ArrowLeft size={17} aria-hidden="true" /> {origin === 'cabinet' ? 'В кабинет' : 'На главную'}</Link>
+          <p className="atlas-kicker">Интерактивный атлас</p>
+          <h1>Месторождения Югры</h1>
+          <p className="atlas-lede">Где добывают нефть, как открывали месторождения и в каких музеях можно узнать их историю.</p>
+          <a className="atlas-cta" href="#atlas-objects">Открыть карту <ArrowDown size={17} aria-hidden="true"/></a>
         </div>
       </div>
-    </div>
+      <section className="atlas-width atlas-content" id="atlas-objects" aria-labelledby="atlas-title">
+        <div className="atlas-caption">
+          <div><p className="atlas-kicker">Карта региона</p><h2 id="atlas-title">От Самотлора до музея нефти</h2></div>
+          <div className="atlas-legend" aria-label="Условные обозначения">
+            <span><MapPin size={17} aria-hidden="true"/> Месторождения · {oilFieldsData.length - museums}</span>
+            {museums > 0 && <span><Landmark size={17} aria-hidden="true"/> Музеи · {museums}</span>}
+          </div>
+        </div>
+        <FieldMap fields={oilFieldsData} />
+      </section>
+    </main>
   );
-};
-
-export default MapPage;
+}

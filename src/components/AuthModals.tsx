@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { X, Mail, Lock, User, CheckCircle } from 'lucide-react';
-import { supabase } from '../lib/supabaseClient';
+import ConnectionNotice from './ConnectionNotice';
+import { isAuthError } from '@supabase/supabase-js';
+import { isConfigured, supabase } from '../lib/supabaseClient';
 import { Link } from 'react-router-dom';
+import { keepModalFocus, useNativeModal } from '../lib/nativeModal';
 
 interface AuthModalsProps {
   isLoginOpen: boolean;
@@ -25,7 +28,7 @@ const AuthModals: React.FC<AuthModalsProps> = ({
   // Состояния для логина
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
+
   const [loginError, setLoginError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -36,6 +39,7 @@ const AuthModals: React.FC<AuthModalsProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [registerError, setRegisterError] = useState('');
+  const [registerNotice, setRegisterNotice] = useState('');
 
   // Вход через email/password
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -44,45 +48,21 @@ const AuthModals: React.FC<AuthModalsProps> = ({
     setIsSubmitting(true);
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { error } = await supabase.auth.signInWithPassword({
         email: loginEmail.trim(),
         password: loginPassword,
       });
-
-      if (error) throw error;
-
-      // Проверяем, есть ли профиль в таблице profiles, если нет — создаем базовый
-      if (data?.user) {
-        const { data: existingProfile } = await supabase
-          .from('profiles')
-          .select('id')
-          .eq('id', data.user.id)
-          .maybeSingle();
-
-        if (!existingProfile) {
-          const fullName = data.user.user_metadata?.name || '';
-          const [firstName = '', lastName = ''] = fullName.split(' ');
-          await supabase.from('profiles').upsert({
-            id: data.user.id,
-            first_name: firstName,
-            last_name: lastName,
-            class_num: 1,
-            class_range: '1-8',
-            avatar_url: null,
-            updated_at: new Date().toISOString(),
-          });
-        }
+      if (error) {
+        setLoginError(error.code === 'invalid_credentials' ? 'Проверьте адрес почты и пароль.'
+          : error.code === 'email_not_confirmed' ? 'Подтвердите адрес по ссылке из письма.'
+          : error.status === 429 ? 'Слишком много попыток. Повторите позже.'
+          : 'Не удалось войти. Проверьте подключение и повторите попытку.');
+        return;
       }
-
+      setLoginPassword('');
       onAuthSuccess();
-      onCloseLogin();
-    } catch (error: any) {
-      console.error('Login error:', error);
-      if (error.message?.includes('Unexpected end of JSON input') || error.message?.includes('Failed to fetch')) {
-        setLoginError('Ошибка связи с базой данных. Проверьте VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в настройках Render.');
-      } else {
-        setLoginError(error.message || 'Ошибка при входе в аккаунт');
-      }
+    } catch {
+      setLoginError('Нет связи с сервисом. Повторите попытку позже.');
     } finally {
       setIsSubmitting(false);
     }
@@ -92,6 +72,7 @@ const AuthModals: React.FC<AuthModalsProps> = ({
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setRegisterError('');
+    setRegisterNotice('');
 
     if (registerPassword !== confirmPassword) {
       setRegisterError('Пароли не совпадают.');
@@ -111,18 +92,19 @@ const AuthModals: React.FC<AuthModalsProps> = ({
         password: registerPassword,
         options: {
           data: { name: registerName.trim() },
+          emailRedirectTo: new URL("/cabinet",window.location.origin).href,
         },
       });
 
       if (error) throw error;
 
       // Сразу создаем профиль в таблице profiles, чтобы личный кабинет открывался без зависаний
-      if (data?.user) {
+      if (data?.session && data.user) {
         const nameParts = registerName.trim().split(' ');
         const firstName = nameParts[0] || '';
         const lastName = nameParts.slice(1).join(' ') || '';
 
-        await supabase.from('profiles').upsert({
+        await supabase.from('profiles').insert({
           id: data.user.id,
           first_name: firstName,
           last_name: lastName,
@@ -133,23 +115,55 @@ const AuthModals: React.FC<AuthModalsProps> = ({
         });
       }
 
+      if (!data.session) {
+        setRegisterPassword('');
+        setConfirmPassword('');
+        setRegisterNotice('Проверьте почту и подтвердите адрес по ссылке. После этого можно войти в личный кабинет.');
+        return;
+      }
       onAuthSuccess();
       onCloseRegister();
-    } catch (error: any) {
-      console.error('Register error:', error);
-      if (error.message?.includes('Unexpected end of JSON input') || error.message?.includes('Failed to fetch')) {
-        setRegisterError('Ошибка связи с базой данных. Проверьте VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в настройках Render.');
-      } else {
-        setRegisterError(error.message || 'Ошибка при регистрации');
-      }
+    } catch (cause) {
+      const error = isAuthError(cause) ? cause : null;
+      setRegisterError(error?.code === 'email_address_not_authorized' ? 'Сервис не может отправить подтверждение на этот адрес. Обратитесь к администратору.'
+        : error?.code === 'signup_disabled' ? 'Регистрация на платформе пока закрыта.'
+        : error?.code === 'weak_password' ? 'Используйте более надёжный пароль.'
+        : error?.code === 'email_provider_disabled' ? 'Регистрация по почте пока недоступна.'
+        : error?.status === 429 ? 'Слишком много попыток или писем. Попробуйте позже.'
+        : 'Не удалось зарегистрироваться. Проверьте адрес и попробуйте ещё раз.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
+
+  const open = isLoginOpen || isRegisterOpen;
+  const dialog = useNativeModal(open && isConfigured);
+  React.useLayoutEffect(() => {
+    if (!open) {
+      setLoginPassword("");
+      setRegisterPassword("");
+      setConfirmPassword("");
+      setLoginError("");
+      setRegisterError("");
+      setRegisterNotice("");
+    }
+  }, [open]);
+  React.useLayoutEffect(() => {
+    dialog.current?.querySelector<HTMLInputElement>('input')?.focus();
+  }, [dialog, isLoginOpen, isRegisterOpen]);
+
+  if (!isConfigured) {
+    if (!isLoginOpen && !isRegisterOpen) return null;
+    return <ConnectionNotice onClose={isLoginOpen ? onCloseLogin : onCloseRegister} />;
+  }
   return (
     <>
-      {/* Login Modal */}
+      <dialog ref={dialog} aria-label={isLoginOpen ? 'Вход' : 'Регистрация'}
+        onCancel={event => {event.preventDefault(); if (isLoginOpen) onCloseLogin(); else onCloseRegister();}}
+        onKeyDown={keepModalFocus}
+        className="edu-native-layer edu-auth-layer backdrop:bg-black/60">
+      {isLoginOpen &&
       <div
         className={`fixed inset-0 z-50 flex items-center justify-center transition-all duration-500 ${
           isLoginOpen ? 'visible opacity-100' : 'invisible opacity-0'
@@ -166,9 +180,10 @@ const AuthModals: React.FC<AuthModalsProps> = ({
           }`}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="p-8">
+          <div className="p-6 max-h-[90dvh] overflow-y-auto">
             {/* Кнопка закрытия */}
             <button
+              aria-label="Закрыть"
               onClick={onCloseLogin}
               className="absolute top-4 right-4 text-gray-400 hover:text-yellow-400 transition-colors"
             >
@@ -186,12 +201,12 @@ const AuthModals: React.FC<AuthModalsProps> = ({
             <form className="space-y-6" onSubmit={handleLoginSubmit}>
               {/* Email */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2 ml-1">
+                <label htmlFor="loginEmail" className="block text-sm font-medium text-gray-300 mb-2 ml-1">
                   Email
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <input
+                  <input id="loginEmail" autoComplete="username"
                     type="email"
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
@@ -204,12 +219,12 @@ const AuthModals: React.FC<AuthModalsProps> = ({
 
               {/* Пароль */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2 ml-1">
+                <label htmlFor="loginPassword" className="block text-sm font-medium text-gray-300 mb-2 ml-1">
                   Пароль
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <input
+                  <input id="loginPassword" autoComplete="current-password"
                     type="password"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
@@ -220,33 +235,14 @@ const AuthModals: React.FC<AuthModalsProps> = ({
                 </div>
               </div>
 
-              {/* Запомнить меня */}
-              <div className="flex items-center justify-between">
-                <label className="flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={() => setRememberMe(!rememberMe)}
-                    className="sr-only"
-                  />
-                  <div
-                    className={`w-5 h-5 border-2 rounded-md transition-all flex items-center justify-center ${
-                      rememberMe
-                        ? 'bg-yellow-500 border-yellow-500'
-                        : 'border-gray-600 bg-transparent'
-                    }`}
-                  >
-                    {rememberMe && <CheckCircle className="w-4 h-4 text-black" />}
-                  </div>
-                  <span className="ml-3 text-sm text-gray-300">Запомнить меня</span>
-                </label>
-
-                <button
-                  type="button"
-                  className="text-sm text-yellow-500 hover:text-yellow-400 transition"
+              <div className="flex justify-end">
+                <Link
+                  to="/recover"
+                  onClick={onCloseLogin}
+                  className="text-xs text-gray-400 hover:text-white underline underline-offset-4 transition"
                 >
                   Забыли пароль?
-                </button>
+                </Link>
               </div>
 
               {loginError && (
@@ -280,7 +276,8 @@ const AuthModals: React.FC<AuthModalsProps> = ({
         </div>
       </div>
 
-      {/* Register Modal */}
+      }
+      {isRegisterOpen &&
       <div
         className={`fixed inset-0 z-50 flex items-center justify-center transition-all duration-500 ${
           isRegisterOpen ? 'visible opacity-100' : 'invisible opacity-0'
@@ -297,6 +294,7 @@ const AuthModals: React.FC<AuthModalsProps> = ({
         >
           <div className="p-8 max-h-[90vh] overflow-y-auto custom-scrollbar">
             <button
+              aria-label="Закрыть"
               onClick={onCloseRegister}
               className="absolute top-4 right-4 text-gray-400 hover:text-yellow-400 transition-colors"
             >
@@ -313,12 +311,12 @@ const AuthModals: React.FC<AuthModalsProps> = ({
             <form className="space-y-5" onSubmit={handleRegisterSubmit}>
               {/* Имя */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2 ml-1">
+                <label htmlFor="registerName" className="block text-sm font-medium text-gray-300 mb-2 ml-1">
                   Имя
                 </label>
                 <div className="relative">
                   <User className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <input
+                  <input id="registerName" autoComplete="name"
                     type="text"
                     value={registerName}
                     onChange={(e) => setRegisterName(e.target.value)}
@@ -331,12 +329,12 @@ const AuthModals: React.FC<AuthModalsProps> = ({
 
               {/* Email */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2 ml-1">
+                <label htmlFor="registerEmail" className="block text-sm font-medium text-gray-300 mb-2 ml-1">
                   Email
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <input
+                  <input id="registerEmail" autoComplete="email"
                     type="email"
                     value={registerEmail}
                     onChange={(e) => setRegisterEmail(e.target.value)}
@@ -349,12 +347,12 @@ const AuthModals: React.FC<AuthModalsProps> = ({
 
               {/* Пароль */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2 ml-1">
+                <label htmlFor="registerPassword" className="block text-sm font-medium text-gray-300 mb-2 ml-1">
                   Пароль
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <input
+                  <input id="registerPassword" autoComplete="new-password"
                     type="password"
                     value={registerPassword}
                     onChange={(e) => setRegisterPassword(e.target.value)}
@@ -367,12 +365,12 @@ const AuthModals: React.FC<AuthModalsProps> = ({
 
               {/* Подтверждение пароля */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2 ml-1">
+                <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-300 mb-2 ml-1">
                   Подтвердите пароль
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <input
+                  <input id="confirmPassword" autoComplete="new-password"
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
@@ -384,7 +382,7 @@ const AuthModals: React.FC<AuthModalsProps> = ({
               </div>
 
               {/* Согласие с условиями */}
-              <label className="flex items-start cursor-pointer">
+              <label className="flex items-start cursor-pointer rounded focus-within:outline focus-within:outline-2 focus-within:outline-amber-400">
                 <input
                   type="checkbox"
                   checked={acceptTerms}
@@ -412,6 +410,7 @@ const AuthModals: React.FC<AuthModalsProps> = ({
                 </span>
               </label>
 
+              {registerNotice && <p role="status" className="rounded-lg border border-green-600/40 bg-green-500/10 p-3 text-sm text-green-100">{registerNotice}</p>}
               {registerError && (
                 <p className="text-red-400 text-sm bg-red-500/10 border border-red-500/20 rounded-lg p-3">
                   {registerError}
@@ -420,7 +419,7 @@ const AuthModals: React.FC<AuthModalsProps> = ({
 
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !!registerNotice}
                 className="w-full bg-gradient-to-r from-yellow-500 to-yellow-400 hover:from-yellow-400 hover:to-yellow-500 text-black font-bold py-4 px-6 rounded-xl transition-all transform hover:scale-[1.02] hover:shadow-lg hover:shadow-yellow-500/30 mt-4 disabled:opacity-50"
               >
                 {isSubmitting ? 'Регистрация...' : 'Зарегистрироваться'}
@@ -441,6 +440,8 @@ const AuthModals: React.FC<AuthModalsProps> = ({
         </div>
       </div>
 
+      }
+      </dialog>
       {/* Стили для скролла в модалке регистрации */}
       <style>{`
         .custom-scrollbar::-webkit-scrollbar {
@@ -463,3 +464,6 @@ const AuthModals: React.FC<AuthModalsProps> = ({
 };
 
 export default AuthModals;
+
+
+

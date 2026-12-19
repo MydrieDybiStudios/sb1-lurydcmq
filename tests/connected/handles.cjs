@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs')
+;(async()=>{
+ const {db,a,b}=await require('./setup.cjs')()
+ const sql=name=>fs.readFileSync('supabase/drafts/'+name+'.sql','utf8')
+ await db.query("insert into edu.people(uid,handle,discover) values ($1,'existing',false),($2,null,true)",[a,b])
+ const count=async()=>Number((await db.query(sql('handles_preview'))).rows[0].missing)
+ assert.equal(await count(),2)
+ const rows=async()=>(await db.query('select handle,discover from edu.people order by uid')).rows
+ await db.exec(sql('handles'))
+ const first=await rows()
+ assert.equal(await count(),0)
+ assert.equal(first.filter(r=>/^edu_[a-f0-9]{16}$/.test(r.handle)).length,2)
+ assert(first.some(r=>r.handle==='existing'&&!r.discover))
+ assert.equal((await db.query('select discover from edu.people where uid=$1',[b])).rows[0].discover,true)
+ await db.exec(sql('handles'))
+ assert.deepEqual(await rows(),first)
+ console.log('handles preview, privacy, repeat OK')
+})()

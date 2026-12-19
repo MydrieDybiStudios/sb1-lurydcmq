@@ -1,0 +1,69 @@
+.mentor-application,.mentor-admin-queue {border:1px solid #e2d9c4;border-radius:14px;background:#fdfbf5;padding:clamp(14px,3vw,24px);margin-block:26px;}
+.mentor-application-heading,.profile-inspection-person {display:flex;align-items:center;gap:12px;}
+.mentor-application .mentor-application-heading h2 {margin:0;}
+.mentor-application-form,.profile-inspection dl {display:grid;gap:10px;}
+.mentor-application-confirm,.mentor-admin-queue summary {display:flex;align-items:center;gap:10px;font-weight:600;}
+.mentor-application-confirm input {width:1rem;flex-shrink:0;}
+.mentor-application-status {border-inline-start:3px solid #b78924;padding:10px 14px;background:#f6ecd2;}
+.mentor-application-status p,.mentor-admin-row p,.profile-inspection-person p {margin:4px 0;}
+.mentor-admin-queue summary {cursor:pointer;list-style:none;}
+.mentor-admin-queue summary::-webkit-details-marker {display:none;}
+.mentor-admin-queue summary::after {content:'+';margin-inline-start:auto;}
+.mentor-admin-queue[open] summary::after {content:'−';}
+.mentor-admin-row {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-block-end:1px solid #e2d9c4;padding-block:14px;}
+.profile-inspection-dialog {width:min(560px,calc(100% - 28px));}
+.profile-inspection h3,.profile-inspection dl {margin-block:14px;}
+.profile-inspection dt {font-weight:700;}
+.profile-inspection dd {margin:0;white-space:pre-wrap;overflow-wrap:anywhere;}
+.profile-inspection-cover {width:100%;height:clamp(96px,20vw,160px);object-fit:cover;border-radius:10px;margin-bottom:12px;}
+.profile-inspection-person img {width:56px;height:56px;object-fit:cover;border-radius:50%;}
+
+.mentor-admin-page{display:grid;gap:14px}
+.mentor-admin-page .mentor-application-heading{margin-bottom:0}
+.mentor-admin-page .mentor-application-heading h2{margin:0}
+.mentor-admin-filters{display:flex;flex-wrap:wrap;gap:7px}
+.mentor-admin-filters button[aria-pressed=true]{background:#f2dd9f;color:#332509;border-color:#b48731}
+.mentor-admin-status{display:inline-flex;margin-block:2px 5px;padding:.24rem .55rem;border-radius:999px;background:#fff0ce;color:#533600;font-weight:700;font-size:.8rem}
+.mentor-admin-status[data-status=approved]{background:#dff2e5;color:#285b38}
+.mentor-admin-status[data-status=declined]{background:#f4e2df;color:#7e3228}
+.admin-console__nav .admin-pending-count{display:grid;place-items:center;min-width:1.85rem;min-height:1.8rem;padding-inline:5px;background:#f4be49;border-radius:99px;color:#28200d;font-weight:800;align-self:center}
+.admin-profile-route{display:grid;gap:14px;min-width:0}
+.admin-profile-back{display:inline-flex;align-items:center;gap:8px;justify-self:start}
+.admin-profile-intro code{overflow-wrap:anywhere}
+.admin-profile-intro h2,.admin-profile-kicker{margin:0}
+.admin-profile-kicker{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#80601f}
+.admin-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.admin-profile-grid .sheet{min-width:0;overflow-wrap:anywhere}
+.admin-profile-grid h3,.admin-profile-intro>p:last-child{display:flex;align-items:center;gap:7px}
+.admin-profile-grid ul{list-style:none;margin:0;padding:0}
+.admin-profile-grid li{display:grid;padding:.64rem 0;border-bottom:1px solid #e4dccd}
+.admin-profile-grid li:last-child{border-bottom:0}
+.admin-profile-grid small{color:#5c5b53}
+.admin-profile-grid progress{max-width:100%;accent-color:#a57419}
+@media(max-width:680px){.admin-profile-grid{grid-template-columns:minmax(0,1fr)}}
+
+.mentor-application--active{padding:0;overflow:hidden;background:#fffcf7;font-family:var(--edu-font,"Manrope Variable",sans-serif)}
+.mentor-cabinet-intro{padding:clamp(1.2rem,4vw,2.55rem);min-height:clamp(11rem,18vw,16rem);color:#fffdf8;background:#221e18;background-image:linear-gradient(90deg,#231e18f9 3%,#231e18df 52%,#231e1866),url('/images/simulators/management.webp');background-position:center,center 46%;background-size:cover;border-bottom:2px solid #ffbb37}
+.mentor-cabinet-intro>span{display:inline-flex;align-items:center;gap:.5rem;color:#ffce71;font-size:.82rem;font-weight:750}
+.mentor-application .mentor-cabinet-intro h2{margin:.65rem 0 .4rem;color:#fffdf8;font-size:clamp(1.7rem,4vw,3.25rem);font-weight:800;line-height:1.12;letter-spacing:-.045em}
+.mentor-cabinet-intro p{margin:0;max-width:42rem;color:#fff7ea;line-height:1.6}
+.mentor-cabinet-intro .mentor-cabinet-affiliation{margin-top:1rem;font-size:.85rem;color:#ffda91}
+.mentor-cabinet-body{padding:clamp(1rem,3vw,2rem)}
+.mentor-workspace h3{font-size:clamp(1.25rem,2.4vw,1.65rem);letter-spacing:-.025em;font-weight:800;color:#231e18;margin:0}
+.mentor-workspace h4{display:flex;align-items:center;gap:.55rem;font-size:1rem;font-weight:800;margin:0 0 .65rem}
+.mentor-workspace h4>svg{color:#865714;flex-shrink:0}
+.mentor-workspace h4>span{margin-inline-start:auto;padding:.15rem .55rem;border-radius:99px;background:#f2e6cb;color:#583911;font-variant-numeric:tabular-nums}
+.mentor-workspace-grid{display:grid;gap:.85rem;margin-top:.9rem}
+.mentor-workspace-grid>div{min-width:0;padding:clamp(.82rem,2vw,1.25rem);border:1px solid #e0d5ba;border-radius:12px;background:#fffdfa;overflow-wrap:anywhere}
+.mentor-workspace-grid ul{list-style:none;margin:0;padding:0}
+.mentor-workspace-grid li{border-top:1px solid #e5ded2}
+.mentor-workspace-grid p{margin:.5rem 0;color:#565044;line-height:1.5}
+.mentor-workspace a{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;color:#65471c;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.mentor-workspace a.mentor-project-link{display:flex;justify-content:space-between;padding:.65rem 0;text-decoration:none}
+.mentor-project-link:hover strong{text-decoration:underline;text-underline-offset:.18em}
+.mentor-project-link svg{flex-shrink:0}
+.mentor-project-link small{display:block;margin-top:.18rem;color:#565044}
+.mentor-application--active a:focus-visible{outline:3px solid #8a4f0a;outline-offset:2px}
+@media(min-width:650px){.mentor-workspace-grid{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}}
+#mentor-application{scroll-margin-top:6rem}
+.mentor-project-link small{font-size:.85rem;text-transform:none;letter-spacing:normal;font-weight:600}

@@ -1,0 +1,63 @@
+.defense-review,.defense-sheet{min-width:0}
+.defense-review__heading{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.defense-review__heading>svg{color:#9d7103;flex:none;margin-top:4px}.defense-review__heading>div{flex:1;min-width:160px}
+.defense-review h2,.defense-sheet h3{font-size:clamp(1.5rem,2.5vw,2.15rem);line-height:1.14;margin:2px 0 10px}
+.defense-review__heading p,.defense-muted{font-size:.875rem;color:#606a77;margin:0}
+.defense-sheet{padding:clamp(16px,3vw,28px);border:1px solid #e6e0d4;border-radius:20px;background:#fff;color:#172027;margin-top:14px}
+.defense-sheet h4{margin-top:1rem;font-size:1rem}.defense-sheet label{display:grid;gap:8px;font-weight:700}.defense-sheet textarea{width:100%;padding:12px;background:#faf9f6;border:1px solid #d6d5d0;border-radius:10px;color:#14202a}
+.defense-sheet__labels,.defense-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.defense-actions{margin-top:16px}
+.defense-badge{font-size:.8rem;padding:5px 10px;border-radius:999px;background:#fff2cc;color:#5f470a;font-weight:700;display:inline-block}
+.defense-primary,.defense-secondary{border:1px solid transparent;border-radius:11px;padding:10px 14px;color:#172027;font-weight:750;text-align:center}
+.defense-primary{background:#edba44}.defense-primary:hover{background:#e2aa2d}.defense-secondary{background:#f6f3ed;border-color:#e3ded2}.defense-secondary:hover{background:#eee8db}.defense-actions button:disabled{opacity:.55}
+.defense-description,.defense-sheet blockquote{white-space:pre-wrap;overflow-wrap:anywhere}.defense-sheet blockquote{background:#f6f4ed;border-radius:10px;margin:14px 0;padding:12px}
+.defense-materials,.defense-queue{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}
+.defense-materials li,.defense-queue a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #e7e3db;border-radius:12px;background:#fff;color:#172027;overflow-wrap:anywhere}
+.defense-queue a:hover{border-color:#b19b61;background:#fffcf5}.defense-queue small{display:block;color:#606a77}
+.defense-link,.defense-empty{display:inline-flex;align-items:center;gap:7px}.defense-link{color:#674b00;font-weight:700}
+.defense-upload{display:inline-flex;gap:8px;align-items:center;cursor:pointer;padding:8px 10px;background:#f6f3ed;border-radius:9px;font-weight:700}.defense-upload:focus-within{outline:2px solid #956900}
+.defense-picks{display:grid;gap:5px;margin:8px 0;padding:0;list-style:none}.defense-picks label{display:flex;align-items:center;gap:8px;font-weight:500;overflow-wrap:anywhere}
+.defense-picks input{accent-color:#b98100}
+@media(max-width:600px){.defense-queue a{align-items:flex-start;flex-direction:column}.defense-actions button{flex:1 1 180px}}
+
+/* The project workspace is graphite; the admin queue remains light. */
+.project-workspace .project-panels>.defense-sheet{color:#fffaf1;margin:0;border-radius:17px;padding:clamp(17px,2.2vw,30px);background:linear-gradient(146deg,#2d353f,#222931 74%);border:1px solid #64717e}
+.project-workspace .defense-sheet :is(h2,h3,h4){color:#fffaf1}
+.project-workspace .defense-sheet h3{font-size:clamp(1.12rem,1.4vw,1.4rem);margin:20px 0 7px}
+.project-workspace .defense-sheet :is(.defense-muted,.defense-review__heading p,.defense-sheet__labels time){color:#d7dee7}
+.project-workspace .defense-sheet .defense-review__heading{height:auto;min-height:0;margin:0 0 15px;gap:12px;padding:0 0 15px;background:none;border-bottom:1px solid #606875;align-items:flex-start}
+.project-workspace .defense-sheet .defense-review__heading>svg{color:#ffcb62}
+.project-workspace .defense-sheet [role=status]{border-radius:10px;padding:11px 13px;background:#343e49;color:#fffaf1}
+.project-workspace .defense-sheet [role=alert]{border:1px solid #f7bc9d;background:#433333;color:#fff3ed;border-radius:10px;padding:11px 13px}
+.project-workspace .defense-sheet :is(.defense-upload,.defense-secondary,.defense-materials li,.defense-picks li,.defense-sheet blockquote){border:1px solid #667486;background:#303a47;color:#fffaf1}
+.project-workspace .defense-sheet .defense-picks li{padding:10px 12px;border-radius:10px}
+.project-workspace .defense-sheet .defense-upload{min-height:44px;margin:10px 0 2px}
+.project-workspace .defense-sheet .defense-upload:hover,.project-workspace .defense-sheet .defense-secondary:hover{background:#405064}
+.project-workspace .defense-sheet .defense-primary{min-height:44px;color:#172027;background:#ffc35b}
+.project-workspace .defense-sheet .defense-primary:hover{background:#ffcf7d}
+.project-workspace .defense-sheet .defense-secondary{min-height:44px}
+.project-workspace .defense-sheet .defense-link{min-height:44px;color:#ffdd8b}
+.project-workspace .defense-sheet .defense-link:hover{text-decoration:underline}
+.project-workspace .defense-sheet textarea{background:#26313f;border-color:#7b8a9c;color:#fffaf1}
+.project-workspace .defense-timeline{list-style:none;padding-inline-start:0;color:#fffaf1}
+.project-workspace .defense-timeline time{color:#d7dee7}
+
+.defense-followup{margin:20px 0 14px;padding-top:16px;border-top:1px solid #aab0b4;min-width:0}
+.defense-followup__title{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.defense-followup__title svg{flex:none;color:#9d7103;margin-top:3px}
+.defense-followup__title h3{margin:0 0 3px}
+.defense-followup__title p,.defense-recs>p{font-size:.875rem}
+.defense-plan-summary{display:grid;gap:14px;margin:12px 0}
+.defense-plan-summary__where,.defense-result{display:flex;gap:6px;flex-direction:column;border:1px solid #d6d5d0;background:#f8f6ef;border-radius:12px;padding:12px}
+.defense-place{overflow-wrap:anywhere;white-space:pre-wrap}
+.defense-result{flex-direction:row;align-items:flex-start;gap:8px;background:#eef6eb}.defense-result h4{margin:0}.defense-result p{white-space:pre-wrap;overflow-wrap:anywhere}
+.defense-points{list-style:none;display:grid;gap:6px;margin:8px 0 0;padding:0}
+.defense-points li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid #d6d5d0;border-radius:8px;min-width:0;overflow-wrap:anywhere}.defense-points b{flex-shrink:0}
+.defense-plan-form{display:grid;gap:10px;padding:14px;border:1px solid #d6d5d0;border-radius:12px;margin:12px 0}
+.defense-plan-form h4{margin-top:0}.defense-plan-form label,.defense-followup label{display:grid;gap:4px;min-width:0}
+.defense-plan-form :is(input,select),.defense-followup select{border:1px solid #d6d5d0;border-radius:8px;padding:9px;min-width:0;width:100%;color:#172027;background:#fff}
+.defense-plan-form__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.defense-rubric-row{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr) auto;align-items:end;gap:7px}
+.project-workspace .defense-followup {border-color:#606875}
+.project-workspace .defense-followup__title svg{color:#ffcb62}
+.project-workspace .defense-followup :is(.defense-plan-summary__where,.defense-points li,.defense-plan-form,.defense-result,input,select){background:#273340;border-color:#67788a;color:#fffaf1}
+@media(max-width:560px){.defense-plan-form__grid{grid-template-columns:minmax(0,1fr)}.defense-rubric-row{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}

@@ -1,190 +1,46 @@
-import React, { useEffect, useState } from "react";
-import { supabase } from "../lib/supabaseClient";
-import { useNavigate } from "react-router-dom";
-import {Target, ArrowRight } from "lucide-react";
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { isConfigured, supabase } from '../lib/supabaseClient';
 
 interface CtaSectionProps {
   onLogin: () => void;
   onRegister: () => void;
 }
 
-const CtaSection: React.FC<CtaSectionProps> = ({ onLogin, onRegister }) => {
-  const [user, setUser] = useState<any>(null);
-  const [profile, setProfile] = useState<{ first_name?: string; direction?: string } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const navigate = useNavigate();
+export default function CtaSection({onLogin,onRegister}: CtaSectionProps) {
+  const [id,setId] = useState<string|null>(null);
+  const [needsDirection,setNeedsDirection] = useState(false);
 
-  useEffect(() => {
-    const fetchUser = async () => {
-      const { data } = await supabase.auth.getUser();
-      const currentUser = data?.user ?? null;
-      setUser(currentUser);
+  useEffect(()=>{
+    if (!isConfigured) return;
+    const {data} = supabase.auth.onAuthStateChange((_,session)=>setId(session?.user.id ?? null));
+    return ()=>data.subscription.unsubscribe();
+  },[]);
+  useEffect(()=>{
+    setNeedsDirection(false);
+    if (!id) return;
+    const controller = new AbortController();
+    supabase.from('profiles').select('direction').eq('id',id).abortSignal(controller.signal)
+      .maybeSingle().then(({data,error})=>{
+        if (!controller.signal.aborted && !error) setNeedsDirection(!data?.direction);
+      });
+    return ()=>controller.abort();
+  },[id]);
 
-      if (currentUser) {
-        const { data: profData } = await supabase
-          .from("profiles")
-          .select("first_name, direction")
-          .eq("id", currentUser.id)
-          .maybeSingle();
-        if (profData) setProfile(profData);
-      }
-
-      setLoading(false);
-    };
-
-    fetchUser();
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        supabase
-          .from("profiles")
-          .select("first_name, direction")
-          .eq("id", session.user.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            if (data) setProfile(data);
-          });
-      } else {
-        setProfile(null);
-      }
-    });
-
-    return () => {
-      try {
-        (sub as any)?.unsubscribe?.();
-      } catch {}
-    };
-  }, []);
-
-  if (loading) {
-    return (
-      <section className="relative bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 overflow-hidden py-20">
-        <div className="absolute inset-0 bg-black/5"></div>
-        <div className="container mx-auto px-4 relative z-10 text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-black border-t-transparent"></div>
-          <p className="mt-4 text-black/70 text-lg">Загрузка...</p>
-        </div>
-      </section>
-    );
-  }
-
-  // Общий фон hero (без отдельной карточки)
-  const commonClasses = "relative bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 text-black overflow-hidden py-20 md:py-28";
-
-  // Волнистый элемент внизу (как в hero)
-  const waveSvg = (
-    <div className="absolute bottom-0 left-0 right-0 text-black">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320" className="w-full h-auto fill-black opacity-10">
-        <path d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,154.7C960,171,1056,181,1152,170.7C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path>
-      </svg>
+  return <section id="cta" className="entry">
+    <div>
+      <p className="kicker">Личный кабинет</p>
+      <h2>{id ? 'Продолжить обучение' : 'Начать обучение'}</h2>
+      <p>В личном кабинете можно проходить уроки, отслеживать прогресс и получать сертификаты.</p>
     </div>
-  );
-
-  // Декоративные размытые круги
-  const blobs = (
-    <>
-      <div className="absolute top-0 left-0 w-96 h-96 bg-black/5 rounded-full blur-3xl animate-pulse"></div>
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-black/5 rounded-full blur-3xl animate-pulse animation-delay-2000"></div>
-    </>
-  );
-
-  // Стиль кнопки (чёрная с жёлтым текстом, как в hero)
-  const buttonClass = "group bg-black text-yellow-400 hover:bg-gray-900 font-bold py-4 px-8 rounded-full transition-all duration-300 transform hover:scale-105 hover:shadow-2xl hover:shadow-black/30 border-2 border-black inline-flex items-center gap-3 text-lg";
-
-  // Пользователь авторизован
-  if (user) {
-    // Если направление не выбрано
-    if (!profile?.direction) {
-      return (
-        <section className={commonClasses}>
-          {blobs}
-          {waveSvg}
-          <div className="container mx-auto px-4 relative z-10">
-            <div className="max-w-4xl mx-auto text-center">
-              <h2 className="text-4xl md:text-5xl font-extrabold text-black mb-6">
-                Привет, {profile?.first_name || "друг"}!
-              </h2>
-              <p className="text-xl md:text-2xl text-black/80 mb-10 max-w-3xl mx-auto leading-relaxed">
-                Похоже, ты ещё не выбрал направление. Пройди наш тест, чтобы мы могли порекомендовать подходящие курсы.
-              </p>
-              <button
-                onClick={() => navigate("/career-test")}
-                className={buttonClass}
-              >
-                <Target className="w-5 h-5 group-hover:rotate-12 transition" />
-                Пройти тест на профессию
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition" />
-              </button>
-            </div>
-          </div>
-        </section>
-      );
-    }
-
-    // Направление выбрано
-    return (
-      <section className={commonClasses}>
-        {blobs}
-        {waveSvg}
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="max-w-4xl mx-auto text-center">
-            
-            <h2 className="text-4xl md:text-5xl font-extrabold text-black mb-6">
-              Добро пожаловать, {profile?.first_name || "друзья"}!
-            </h2>
-            <p className="text-xl md:text-2xl text-black/80 mb-10 max-w-3xl mx-auto leading-relaxed">
-              Успехов в обучении и отличных результатов на платформе{" "}
-              <span className="font-bold text-black">«Югра.Нефть»</span>!
-            </p>
-            <button
-              onClick={() => navigate("/cabinet")}
-              className={buttonClass}
-            >
-              Перейти в личный кабинет
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition" />
-            </button>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  // Не авторизован
-  return (
-    <section className={commonClasses}>
-      {blobs}
-      {waveSvg}
-      <div className="container mx-auto px-4 relative z-10">
-        <div className="max-w-4xl mx-auto text-center">
-          <h2 className="text-4xl md:text-5xl font-extrabold text-black mb-6">
-            Готовы начать обучение?
-          </h2>
-          <p className="text-xl md:text-2xl text-black/80 mb-10 max-w-3xl mx-auto leading-relaxed">
-            Присоединяйтесь к платформе{" "}
-            <span className="font-bold text-black">«Югра.Нефть»</span> и откройте
-            для себя увлекательный мир нефтегазовой отрасли!
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <button
-              onClick={onRegister}
-              className={buttonClass}
-            >
-              Зарегистрироваться
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition" />
-            </button>
-            <button
-              onClick={onLogin}
-              className={buttonClass}
-            >
-              Войти
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition" />
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-};
-
-export default CtaSection;
+    <div className="field-actions">
+      {id ? <>
+        <Link to="/cabinet">Продолжить обучение</Link>
+        {needsDirection && <Link to="/career-test">Выбрать направление</Link>}
+      </> : <>
+        <button onClick={onLogin}>Войти в кабинет</button>
+        <button onClick={onRegister}>Регистрация</button>
+      </>}
+    </div>
+  </section>;
+}

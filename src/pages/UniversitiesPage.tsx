@@ -1,645 +1,143 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { MapPin, Award, BookOpen, Users, TrendingUp } from 'lucide-react';
-import logo from '../logos/logo.png';
+import {Link,useLocation,useSearchParams} from 'react-router-dom';
+import {BookOpen,ClipboardList,GraduationCap,Wrench} from 'lucide-react';
+import './connected.css';
+import './admissions-guide.css';
 
-// ========== ДАННЫЕ ВУЗОВ (актуальны для поступления в 2026 году) ==========
-// Проходные баллы указаны на основе приёма 2025 года (для 2025-2026 учебного года)
-// Контрольные цифры приёма (КЦП) на 2026 год будут опубликованы вузами до конца января 2026 [citation:2][citation:5]
+const university='https://sveden.ugrasu.ru/abitur/bachelor/';
+const surgu='https://abiturient.surgu.ru/navigator-postupleniya/bakalavriat-spetsialitet1/spetsialitet1';
+const college='https://nik.ugrasu.ru/enrolle/kontrolnye-tsifry-priema-spo/';
+const rules='https://sveden.ugrasu.ru/sveden/files/rip/Prikaz_osn._%28LNA%29_No1-26_ot_19.01.2026_Ob_utverghdenii_Pravil_priema_na_obuchenie_po_programmam_vyssheg.pdf';
+const quota='https://sveden.ugrasu.ru/sveden/files/tru/Prikaz_osn._No1-756_ot_23.04.2026_Ob_utverghdenii_kontrolynyx_cifr_priema_na_obuchenie_po_programmam_v.pdf';
+const collegeRules='https://nik.ugrasu.ru/upload/Правила%20приема%20СПО%202026%20г..pdf';
 
-interface Specialty {
-  name: string;
-  subjects: string[];
-  minScore?: number | string;    // проходной балл 2025 года (ориентир для 2026)
-  budgetPlaces?: number | string; // кол-во бюджетных мест (КЦП 2025 или ожидаемые на 2026)
-  paidPlaces?: number | string;   // кол-во платных мест
-  price?: number | string;        // стоимость в год (2025)
-  notes?: string;                 // доп. информация
-}
+const tracks=[
+  {id:'universities',label:'Вузы',step:'01',badge:'После 11-го класса',detail:'Инженерные программы бакалавриата и специалитета',icon:GraduationCap},
+  {id:'colleges',label:'Колледжи',step:'02',badge:'После 9-го или 11-го',detail:'Промышленные специальности и практика',icon:Wrench},
+  {id:'ege',label:'ЕГЭ',step:'03',badge:'Подготовка к экзаменам',detail:'Демоверсии, задания и учебный план',icon:ClipboardList}
+] as const;
 
-interface University {
-  name: string;
-  city: string;
-  facts: string[];
-  specialties: Specialty[];
-  totalBudget?: number | string;
-}
-
-const universities: University[] = [
-  {
-    name: 'Югорский государственный университет (ЮГУ) — Высшая нефтяная школа',
-    city: 'Ханты-Мансийск',
-    facts: [
-      '2-е место в России по трудоустройству в нефтегазовой отрасли',
-      '4 базовые кафедры на предприятиях-партнёрах',
-      '915+ бюджетных мест на программы высшего образования (520 федеральных + 395 окружных)',
-      'Новые программы 2026: Прикладная геология, Нефтегазовая техника, Картография и геоинформатика, Инноватика'
-    ],
-    totalBudget: 915,
-    specialties: [
-      {
-        name: 'Нефтегазовое дело (21.03.01)',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 150, // проходной балл 2025
-        budgetPlaces: 'в составе 915+ бюджетных мест',
-        notes: 'Одно из ведущих направлений, высокий спрос'
-      },
-      {
-        name: 'Прикладная геология (21.05.02)',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 145, // проходной балл 2025
-        budgetPlaces: 'в составе 915+ бюджетных мест',
-        notes: 'Новая специализация по запросу нефтяных компаний'
-      },
-      {
-        name: 'Химия (04.03.01)',
-        subjects: ['Русский язык', 'Химия', 'Математика/Биология'],
-        minScore: 140, // проходной балл 2025
-        budgetPlaces: 'в составе 915+ бюджетных мест'
-      }
-    ]
-  },
-  {
-    name: 'Сургутский государственный университет (СурГУ)',
-    city: 'Сургут',
-    facts: [
-      'Более 1500 бюджетных мест в 2026 году (705 бакалавриат + 200 специалитет + 410 магистратура)',
-      'Медицинский колледж при университете',
-      '36 договоров с медорганизациями Югры'
-    ],
-    totalBudget: 1500,
-    specialties: [
-      {
-        name: 'Информационные системы и технологии',
-        subjects: ['Математика', 'Информатика', 'Русский язык'],
-        minScore: 170, // проходной балл 2025
-        budgetPlaces: 705,
-        notes: 'Одно из самых востребованных IT-направлений'
-      },
-      {
-        name: 'Программная инженерия',
-        subjects: ['Математика', 'Информатика', 'Русский язык'],
-        minScore: 175, // проходной балл 2025
-        budgetPlaces: 705
-      },
-      {
-        name: 'Лечебное дело (специалитет)',
-        subjects: ['Химия', 'Биология', 'Русский язык'],
-        minScore: 200, // проходной балл 2025
-        budgetPlaces: 100,
-        notes: 'Конкурс до 10 человек на место'
-      },
-      {
-        name: 'Физическая культура и спорт',
-        subjects: ['Русский язык', 'Биология', 'Профессиональное испытание'],
-        minScore: 160, // проходной балл 2025
-        budgetPlaces: 705
-      }
-    ]
-  },
-  {
-    name: 'Нижневартовский государственный университет (НВГУ)',
-    city: 'Нижневартовск',
-    facts: [
-      '908 бюджетных мест (609 бакалавриат, 225 магистратура, 14 аспирантура)',
-      'Колледж НВГУ с новыми нефтяными специальностями'
-    ],
-    totalBudget: 908,
-    specialties: [
-      {
-        name: 'Нефтегазовое дело (магистратура)',
-        subjects: ['Междисциплинарный экзамен'],
-        minScore: '—', // в магистратуру по конкурсу портфолио
-        budgetPlaces: 225,
-        notes: 'Востребованное направление для выпускников бакалавриата'
-      },
-      {
-        name: 'Информатика и вычислительная техника (Искусственный интеллект и машинное обучение)',
-        subjects: ['Математика', 'Информатика', 'Русский язык'],
-        minScore: 165, // проходной балл 2025
-        budgetPlaces: 'новая программа 2026',
-        notes: 'Набор впервые, 25 бюджетных мест'
-      },
-      {
-        name: 'Педагогическое образование (дошкольное + логопедия)',
-        subjects: ['Обществознание', 'Русский язык', 'Профессиональное испытание'],
-        minScore: 150, // проходной балл 2025
-        budgetPlaces: 'новая программа 2026',
-        notes: 'Набор впервые'
-      }
-    ]
-  },
-  {
-    name: 'Тюменский индустриальный университет',
-    city: 'Тюмень',
-    facts: [
-      'Один из крупнейших нефтегазовых вузов России',
-      '2329 бюджетных мест всего (данные 2025) [citation:5]',
-      'Развитая сеть филиалов'
-    ],
-    totalBudget: 2329,
-    specialties: [
-      {
-        name: 'Нефтегазовое дело',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 180, // проходной балл 2025
-        budgetPlaces: 300,
-        paidPlaces: 200,
-        price: 180000
-      },
-      {
-        name: 'Геология',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 160, // проходной балл 2025
-        budgetPlaces: 150,
-        paidPlaces: 100,
-        price: 170000
-      },
-      {
-        name: 'Химическая технология',
-        subjects: ['Математика', 'Химия', 'Русский язык'],
-        minScore: 170, // проходной балл 2025
-        budgetPlaces: 120,
-        paidPlaces: 80,
-        price: 165000
-      },
-      {
-        name: 'Теплоэнергетика и теплотехника',
-        subjects: ['Математика', 'Русский язык', 'Физика/Химия/Информатика'],
-        minScore: 181, // проходной балл 2025 [citation:8]
-        budgetPlaces: 28,
-        paidPlaces: 166,
-        price: 241300
-      }
-    ]
-  },
-  {
-    name: 'Уфимский государственный нефтяной технический университет',
-    city: 'Уфа',
-    facts: [
-      'Один из старейших нефтяных вузов',
-      'Высокий уровень научных разработок'
-    ],
-    totalBudget: 2100,
-    specialties: [
-      {
-        name: 'Нефтегазовое дело',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 175,
-        budgetPlaces: 300,
-        paidPlaces: 200,
-        price: 170000
-      },
-      {
-        name: 'Химическая технология',
-        subjects: ['Математика', 'Химия', 'Русский язык'],
-        minScore: 165,
-        budgetPlaces: 150,
-        paidPlaces: 100,
-        price: 160000
-      },
-      {
-        name: 'Энергетика',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 160,
-        budgetPlaces: 120,
-        paidPlaces: 80,
-        price: 155000
-      }
-    ]
-  },
-  {
-    name: 'Казанский (Приволжский) федеральный университет (Институт геологии и нефтегазовых технологий)',
-    city: 'Казань',
-    facts: [
-      'Ведущий научно-образовательный центр в области геологии и нефтегазового дела'
-    ],
-    specialties: [
-      {
-        name: 'Геофизика',
-        subjects: ['Математика', 'Русский язык', 'Физика'],
-        minScore: 212, // проходной балл 2025
-        budgetPlaces: 22,
-        paidPlaces: 28,
-        price: 169200
-      },
-      {
-        name: 'Геология',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 150,
-        budgetPlaces: 45,
-        paidPlaces: 30,
-        price: 160000
-      },
-      {
-        name: 'Химия',
-        subjects: ['Математика', 'Химия', 'Русский язык'],
-        minScore: 155,
-        budgetPlaces: 30,
-        paidPlaces: 20,
-        price: 155000
-      }
-    ]
-  },
-  {
-    name: 'Санкт-Петербургский горный университет',
-    city: 'Санкт-Петербург',
-    facts: [
-      'Первый технический вуз России',
-      'Высокий конкурс на нефтегазовые специальности'
-    ],
-    specialties: [
-      {
-        name: 'Нефтегазовое дело',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 190,
-        budgetPlaces: 100,
-        paidPlaces: 50,
-        price: 280000
-      },
-      {
-        name: 'Геология',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 170,
-        budgetPlaces: 60,
-        paidPlaces: 30,
-        price: 270000
-      }
-    ]
-  },
-  {
-    name: 'РГУ нефти и газа (НИУ) имени И.М. Губкина',
-    city: 'Москва',
-    facts: [
-      'Головной нефтегазовый вуз России',
-      '1388 бюджетных мест всего [citation:3]'
-    ],
-    totalBudget: 1388,
-    specialties: [
-      {
-        name: 'Нефтегазовое дело',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 200,
-        budgetPlaces: 250,
-        paidPlaces: 150,
-        price: 320000
-      },
-      {
-        name: 'Химическая технология',
-        subjects: ['Математика', 'Химия', 'Русский язык'],
-        minScore: 185,
-        budgetPlaces: 120,
-        paidPlaces: 80,
-        price: 300000
-      },
-      {
-        name: 'Энергетика',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 180,
-        budgetPlaces: 100,
-        paidPlaces: 60,
-        price: 295000
-      }
-    ]
-  },
-  {
-    name: 'Самарский государственный технический университет',
-    city: 'Самара',
-    facts: [
-      'Крупный научно-образовательный центр в Поволжье'
-    ],
-    specialties: [
-      {
-        name: 'Нефтегазовое дело',
-        subjects: ['Математика', 'Физика', 'Русский язык'],
-        minScore: 160,
-        budgetPlaces: 120,
-        paidPlaces: 80,
-        price: 150000
-      },
-      {
-        name: 'Химическая технология',
-        subjects: ['Математика', 'Химия', 'Русский язык'],
-        minScore: 150,
-        budgetPlaces: 90,
-        paidPlaces: 60,
-        price: 145000
-      }
-    ]
-  },
-  {
-    name: 'Ижевский государственный технический университет им. М.Т. Калашникова (ИжГТУ)',
-    city: 'Ижевск',
-    facts: [
-      'Готовит специалистов для нефтегазового комплекса Удмуртии и соседних регионов'
-    ],
-    specialties: [
-      {
-        name: 'Машины и оборудование нефтяных и газовых промыслов',
-        subjects: ['Математика', 'Русский язык', 'Физика/Информатика/Химия'],
-        minScore: 145,
-        budgetPlaces: 25,
-        paidPlaces: 20,
-        price: 140000
-      },
-      {
-        name: 'Нефтегазовое дело (Обустройство и эксплуатация нефтяных и газовых промыслов)',
-        subjects: ['Математика', 'Русский язык', 'Физика/Информатика/Химия'],
-        minScore: 150,
-        budgetPlaces: 30,
-        paidPlaces: 25,
-        price: 145000
-      }
-    ]
-  }
-];
-
-// ========== ДАННЫЕ КОЛЛЕДЖЕЙ (СПО) на 2026 год ==========
-interface CollegeProgram {
-  name: string;
-  level: string;
-  educationBase: string;
-  budgetPlaces?: number | string;
-  paidPlaces?: number | string;
-  note?: string;
-  specialties?: string[];
-}
-
-interface College {
-  name: string;
-  city: string;
-  source?: string;
-  programs: CollegeProgram[];
-}
-
-const colleges: College[] = [
-  {
-    name: 'Институт нефти и технологий (филиал ЮГУ)',
-    city: 'Ханты-Мансийск',
-    source: 'Данные приёмной комиссии на 2026',
-    programs: [
-      {
-        name: 'Разработка и эксплуатация нефтяных и газовых месторождений (21.02.01)',
-        level: 'Специалисты среднего звена',
-        educationBase: '9 классов / 11 классов',
-        budgetPlaces: '30 + 30',
-        note: 'Обычная программа + Профессионалитет'
-      },
-      {
-        name: 'Переработка нефти и газа (18.02.09)',
-        level: 'Специалисты среднего звена',
-        educationBase: '9 классов',
-        budgetPlaces: '25 + 25',
-        note: 'Обычная программа + Профессионалитет'
-      },
-      {
-        name: 'Электрические станции, сети, их релейная защита и автоматизация (13.02.12)',
-        level: 'Специалисты среднего звена',
-        educationBase: '9 классов',
-        budgetPlaces: 30,
-        note: 'Профессионалитет'
-      }
-    ]
-  },
-  {
-    name: 'Колледж Нижневартовского государственного университета (НВГУ)',
-    city: 'Нижневартовск',
-    source: 'Данные набора 2026',
-    programs: [
-      {
-        name: 'Оператор нефтяных и газовых скважин (21.01.01)',
-        level: 'Квалифицированные рабочие',
-        educationBase: '9 классов',
-        budgetPlaces: 'в составе 60 бюджетных мест',
-        note: 'Новая программа 2026 года'
-      },
-      {
-        name: 'Переработка нефти и газа',
-        level: 'СПО',
-        educationBase: '9 классов',
-        budgetPlaces: 'в составе 60 бюджетных мест'
-      }
-    ]
-  },
-  {
-    name: 'Пермский нефтяной колледж (ГБПОУ "ПНК")',
-    city: 'Пермь',
-    source: 'Приказ Министерства образования Пермского края от 29.07.2025',
-    programs: [
-      {
-        name: 'Оператор нефтяных и газовых скважин (21.01.01)',
-        level: 'Рабочие, служащие',
-        educationBase: '9 классов',
-        budgetPlaces: 25
-      },
-      {
-        name: 'Разработка и эксплуатация нефтяных и газовых месторождений (21.02.01)',
-        level: 'Специалисты среднего звена',
-        educationBase: '9 классов / 11 классов',
-        budgetPlaces: '25 + 25'
-      },
-      {
-        name: 'Техническая эксплуатация и обслуживание роботизированного производства (15.02.18)',
-        level: 'Специалисты среднего звена',
-        educationBase: '9 классов / 11 классов',
-        budgetPlaces: '50 + 25'
-      }
-    ]
-  },
-  {
-    name: 'Геологический колледж Саратовского государственного университета',
-    city: 'Саратов',
-    source: 'Каталог колледжей 2026',
-    programs: [
-      {
-        name: 'Сооружение и эксплуатация газонефтепроводов и газонефтехранилищ',
-        level: 'СПО',
-        educationBase: '9 классов',
-        budgetPlaces: 'есть'
-      },
-      {
-        name: 'Геология и разведка нефтяных и газовых месторождений',
-        level: 'СПО',
-        educationBase: '9 классов',
-        budgetPlaces: 'есть'
-      }
-    ]
-  },
-  {
-    name: 'Сибирский казачий институт технологий и управления (филиал МГУТУ)',
-    city: 'Омская область',
-    source: 'Каталог колледжей 2026',
-    programs: [
-      {
-        name: 'Переработка нефти и газа',
-        level: 'СПО',
-        educationBase: '9 классов',
-        budgetPlaces: 'есть'
-      }
-    ]
-  }
-];
-
-const UniversitiesPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'universities' | 'colleges'>('universities');
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-black text-white shadow-lg">
-        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-          <Link to="/" className="flex items-center space-x-3">
-            <img src={logo} alt="Югра.Нефть" className="w-10 h-10 rounded-full border-2 border-yellow-400" />
-            <h1 className="text-lg md:text-xl font-bold">Вузы, колледжи и ЕГЭ 2026</h1>
-          </Link>
-          <Link 
-            to="/"
-            className="border border-yellow-500 hover:bg-yellow-500 hover:text-black text-yellow-500 font-medium py-2 px-4 rounded transition"
-          >
-            На главную
-          </Link>
-        </div>
+export default function UniversitiesPage(){
+  const [params]=useSearchParams();
+  const {hash}=useLocation();
+  const mode=params.get('view') ?? (hash==='#admission-ege'?'ege':null);
+  const selected=tracks.find(track=>track.id===mode)??tracks[0];
+  return <main className="connected admissions-guide">
+    <div className="wrap admissions-guide-wrap">
+      <header className="admissions-cover">
+        <p className="admissions-chapter"><BookOpen size={17} aria-hidden="true"/> Навигатор поступления</p>
+        <h1>Вузы, колледжи и ЕГЭ</h1>
+        <p>Выберите, что вам нужно сейчас: сравнить вузы, найти колледж после школы или подготовиться к экзаменам.</p>
+        <Link to="/career-test">Не знаете с чего начать? Тест профориентации </Link>
       </header>
-
-      <main className="container mx-auto px-4 py-8">
-        <h2 className="text-3xl font-bold text-center mb-4">Куда поступать после школы?</h2>
-        <p className="text-center text-gray-600 mb-2 max-w-2xl mx-auto">
-          Актуальные данные на <strong>11 марта 2026 года</strong>. Проходные баллы указаны по итогам приёма 2025 года — они служат основным ориентиром для поступления в 2026 году [citation:2][citation:5].
-        </p>
-        <p className="text-center text-sm text-gray-500 mb-6">
-          Всего в базе: <strong>{universities.length} вузов</strong> и <strong>{colleges.length} колледжей</strong>
-        </p>
-
-        {/* Вкладки ВУЗы / Колледжи */}
-        <div className="flex justify-center mb-8">
-          <div className="inline-flex rounded-lg border border-gray-200 bg-white p-1">
-            <button
-              onClick={() => setActiveTab('universities')}
-              className={`px-6 py-2 rounded-md text-sm font-medium transition ${
-                activeTab === 'universities'
-                  ? 'bg-yellow-500 text-black'
-                  : 'text-gray-600 hover:text-black'
-              }`}
-            >
-              Вузы ({universities.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('colleges')}
-              className={`px-6 py-2 rounded-md text-sm font-medium transition ${
-                activeTab === 'colleges'
-                  ? 'bg-yellow-500 text-black'
-                  : 'text-gray-600 hover:text-black'
-              }`}
-            >
-              Колледжи ({colleges.length})
-            </button>
-          </div>
+      <nav className="admissions-tracks" aria-label="Маршруты поступления">
+        {tracks.map(({id,label,step,badge,detail,icon:Icon})=><Link key={id} to={'?view='+id} aria-current={selected.id===id?'page':undefined} preventScrollReset>
+          <span className="admissions-track-icon"><Icon size={21} aria-hidden="true"/></span><span className="admissions-track-step">{step}</span>
+          <span className="admissions-track-name">{label}</span><span className="admissions-track-badge">{badge}</span><span className="admissions-track-detail">{detail}</span>
+        </Link>)}
+      </nav>
+      <div className="admissions-pane">
+        <aside className="admissions-note">
+          <p>Кампания · 2027</p>
+          <h2>Проверьте условия своего набора</h2>
+          <p>Архивные цифры относятся к кампании 2026 года. Предметы, сроки и бюджетные места на 2027 год сверяйте с опубликованными документами выбранного вуза или колледжа.</p>
+          <small>Проверено 14 декабря 2026 года</small>
+        </aside>
+        <div className="admissions-materials" aria-label={'Материалы: '+selected.label}>
+          {selected.id==='universities' && <>
+            <section className="sheet admissions-lead">
+              <p className="admissions-chapter">Маршрут 01 · Высшее образование</p><h2 id="admission-route">Вуз после 11-го класса</h2>
+              <p>Сравните нефтегазовое дело, геологию и смежные инженерные направления. Выпишите обязательные и альтернативные ЕГЭ, сроки подачи и варианты конкурса для своей программы.</p>
+              <div className="actions mt-4"><a className="subtle" href={university}>Приёмная комиссия ЮГУ</a><a className="subtle" href={surgu}>Приёмная комиссия СурГУ</a></div>
+            </section>
+<section className="sheet my-6">
+        <h2 id="admission-schools">Где искать программы в Югре</h2>
+        <div className="edu-admission-grid">
+          <article><h3>Югорский государственный университет</h3><p>Начните с направления «Нефтегазовое дело»: сравните учебные планы. В них есть геология и физика пласта, проектирование скважин, промысловые данные и автоматизация.</p><a className="subtle" href="https://sveden.ugrasu.ru/sveden/education/eduaccred/">Программы и учебные планы</a></article>
+          <article><h3>Сургутский государственный университет</h3><p>В навигаторе сопоставьте программы бакалавриата и специалитета с интересами: инженерия, цифровые технологии или естественные науки. Предметы и места смотрите для конкретного набора.</p><a className="subtle" href={surgu}>Навигатор абитуриента</a></article>
+          
         </div>
-
-        {activeTab === 'universities' && (
-          <div className="grid md:grid-cols-2 gap-6">
-            {universities.map((uni, idx) => (
-              <div key={idx} className="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition border-l-4 border-yellow-500">
-                <h3 className="text-xl font-bold mb-2">{uni.name}</h3>
-                <p className="text-gray-600 mb-2 flex items-center"><MapPin className="w-4 h-4 mr-1" /> {uni.city}</p>
-                
-                {uni.facts && (
-                  <div className="mb-3 text-sm bg-yellow-50 p-2 rounded">
-                    {uni.facts.map((fact, i) => (
-                      <p key={i} className="text-yellow-800 flex items-start"><Award className="w-4 h-4 mr-1 mt-0.5 flex-shrink-0" /> {fact}</p>
-                    ))}
-                  </div>
-                )}
-                
-                <h4 className="font-semibold mb-3 flex items-center"><BookOpen className="w-4 h-4 mr-1" /> Специальности:</h4>
-                {uni.specialties.map((spec, i) => (
-                  <div key={i} className="border-t border-gray-100 py-3 first:border-t-0">
-                    <p className="font-medium">{spec.name}</p>
-                    <div className="flex flex-wrap gap-2 mt-1">
-                      {spec.subjects.map((sub, j) => (
-                        <span key={j} className="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">
-                          {sub}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="flex flex-wrap gap-4 mt-1 text-sm">
-                      {spec.minScore !== undefined && spec.minScore !== '—' && (
-                        <p><span className="text-gray-600">Проходной 2025:</span> <span className="font-bold text-yellow-600">{spec.minScore}</span></p>
-                      )}
-                      {spec.minScore === '—' && <p className="text-gray-500">Конкурс портфолио</p>}
-                      {spec.budgetPlaces && <p><span className="text-gray-600">Бюджетных мест:</span> <span className="font-bold text-green-600">{spec.budgetPlaces}</span></p>}
-                      {spec.paidPlaces && <p><span className="text-gray-600">Платных мест:</span> <span className="font-bold text-blue-600">{spec.paidPlaces}</span></p>}
-                      {spec.price && <p><span className="text-gray-600">Стоимость:</span> <span className="font-bold">{spec.price} ₽/год</span></p>}
-                    </div>
-                    {spec.notes && (
-                      <p className="text-xs text-gray-600 mt-1 italic">{spec.notes}</p>
-                    )}
-                  </div>
-                ))}
-                {uni.totalBudget && (
-                  <p className="text-xs text-gray-500 mt-3 border-t pt-2">Всего бюджетных мест в вузе: {uni.totalBudget}</p>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {activeTab === 'colleges' && (
-          <div className="grid md:grid-cols-2 gap-6">
-            {colleges.map((col, idx) => (
-              <div key={idx} className="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition border-l-4 border-green-500">
-                <h3 className="text-xl font-bold mb-2">{col.name}</h3>
-                <p className="text-gray-600 mb-1 flex items-center"><MapPin className="w-4 h-4 mr-1" /> {col.city}</p>
-                {col.source && (
-                  <p className="text-xs text-green-600 mb-3">📌 {col.source}</p>
-                )}
-                
-                <h4 className="font-semibold mb-3">Программы СПО 2026:</h4>
-                {col.programs.map((prog, i) => (
-                  <div key={i} className="border-t border-gray-100 py-3 first:border-t-0">
-                    <p className="font-medium">{prog.name}</p>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1 text-sm">
-                      <span className="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">{prog.level}</span>
-                      <span>База: {prog.educationBase}</span>
-                      {prog.budgetPlaces && <span>Бюджетных мест: <span className="font-bold text-green-600">{prog.budgetPlaces}</span></span>}
-                      {prog.paidPlaces && <span>Платных мест: <span className="font-bold text-blue-600">{prog.paidPlaces}</span></span>}
-                    </div>
-                    {prog.note && (
-                      <p className="text-xs text-gray-600 mt-1 italic">{prog.note}</p>
-                    )}
-                    {prog.specialties && (
-                      <div className="mt-2">
-                        <p className="text-xs text-gray-500">Специализации:</p>
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {prog.specialties.map((spec, j) => (
-                            <span key={j} className="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded">{spec}</span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-12 bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
-          <p className="text-gray-700">
-            * Проходные баллы 2026 года станут известны после завершения приёмной кампании (осенью 2026). 
-            Указанные баллы — это проходные баллы 2025 года, которые служат основным ориентиром для абитуриентов 2026 года [citation:2][citation:5].
-          </p>
-          <p className="text-gray-600 text-sm mt-2">
-            Контрольные цифры приёма (КЦП) на 2026 год будут опубликованы вузами до конца января 2026 [citation:2][citation:5]. 
-            Данные актуализированы на 11 марта 2026.
-          </p>
+        <p className="note">Названия программ помогают с выбором. Актуальные места, сроки и вступительные испытания проверяйте в документах приёмной кампании.</p>
+      </section>
+<section className="sheet my-6">
+        <h2>За пределами Югры</h2><p className="note">Пять вариантов для сравнения. Правила приёма и ЕГЭ сверяйте на сайтах вузов.</p>
+        <div className="edu-admission-grid">
+          <article><small>Тюмень</small><h3>Тюменский индустриальный университет</h3><p>Посмотрите профили по бурению, добыче или трубопроводному транспорту.</p><a className="subtle" href="https://tyuiu.ru/abitur/bachelor/">Бакалавриат и специалитет</a></article>
+          <article><small>Москва</small><h3>РГУ нефти и газа имени И. М. Губкина</h3><p>Сравните технические направления и правила приёма бакалавриата и специалитета.</p><a className="subtle" href="https://priem.gubkin.ru/">Приёмная кампания</a></article>
+          <article><small>Уфа</small><h3>Уфимский нефтяной технический университет</h3><p>У горно-нефтяного факультета есть материалы о программах по разведке, бурению и разработке месторождений.</p><a className="subtle" href="https://rusoil.net/ru/page/gorno-neftyanoy-fakultet-gnf">Горно-нефтяной факультет</a></article>
+          <article><small>Томск</small><h3>Томский политехнический университет</h3><p>Сравните разработку месторождений, транспортировку и хранение нефти и газа.</p><a className="subtle" href="https://tpu.ru/abiturient/">Официальный каталог</a></article>
+          <article><small>Пермь</small><h3>Пермский Политех</h3><p>Проверьте наличие «Нефтегазового дела» в своей кампании: ниже официальный пример конкурсной группы 2026 года.</p><a className="subtle" href="https://abiturient.pstu.ru/list/2026/1/2/1978/b/o">Архив конкурса 2026</a></article>
         </div>
-      </main>
-
-      <footer className="bg-gray-900 text-white py-6 text-center">
-        <p>&copy; 2026 Цифровая образовательная платформа "Югра.Нефть"</p>
-      </footer>
+      </section>
+            <details className="admissions-archive"><summary>Архив приёма в вуз · 2026/27</summary>
+<article className="sheet">
+          <small>Бакалавриат · ЮГУ</small>
+          <h2>21.03.01 Нефтегазовое дело</h2>
+          <dl className="space-y-3">
+            <div><dt className="font-bold">Минимальные баллы по предметам</dt><dd>В таблице ЮГУ указаны математика — 39, русский язык — 40, физика — 39, информатика и ИКТ — 44. Допустимую комбинацию проверьте в правилах приёма выбранной программы.</dd></div>
+            <div><dt className="font-bold">Бюджет</dt><dd>В приказе ЮГУ от 23 апреля 2026 года для очной формы указано 30 федеральных мест по графе «Общая квота». Распределение по особой, отдельной и целевой квотам приведено в приказе.</dd></div>
+            <div><dt className="font-bold">Подача документов по правилам 2026 года</dt><dd>С 20 июня по 25 июля для поступающих без испытаний в вузе. Для поступающих с испытаниями в вузе срок подачи завершался 15 июля.</dd></div>
+          </dl>
+          <div className="actions mt-4"><a className="subtle" href={university}>Таблица экзаменов</a><a className="subtle" href={rules}>Правила 2026/27</a><a className="subtle" href={quota}>Приказ о местах</a></div>
+        </article>
+            </details>
+<section className="sheet">
+        <h2>Минимум и проходной балл</h2>
+        <p>Минимум устанавливается по каждому вступительному испытанию для участия в конкурсе. Исторический проходной балл отражает итог конкурса конкретного года и условий приёма. Его сверяют с опубликованными результатами зачисления.</p>
+      </section>
+          </>}
+          {selected.id==='colleges' && <>
+            <section className="sheet admissions-lead">
+              <p className="admissions-chapter">Маршрут 02 · Среднее профессиональное образование</p><h2>Колледж после 9-го или 11-го класса</h2>
+              <p>Проверьте, на какой базе принимают, сколько длится обучение, как считают конкурс аттестатов и где проходит практика.</p>
+              <a className="subtle mt-4" href={college}>Документы Индустриального института</a>
+            </section>
+            <section className="sheet"><div className="edu-admission-grid">
+<article><h3>Колледжи и техникумы Югры</h3><p>Сравните геологию и разведку, бурение и эксплуатацию месторождений. Ищите подходящий филиал, формат практики и условия приёма после 9-го и 11-го классов.</p><a className="subtle" href="https://inteh.ugrasu.ru/professionalitet/spetsialnosti-realizuemye-v-ramkakh-fp-professionalitet.php">Программы и учебные площадки</a></article>
+            </div></section>
+            <details className="admissions-archive"><summary>Архив приёма в колледж · 2026/27</summary>
+<article className="sheet">
+          <small>СПО · Индустриальный институт ЮГУ</small>
+          <h2>Промышленные специальности</h2>
+          <ul className="list-disc pl-5">
+            <li>21.02.01 Разработка и эксплуатация нефтяных и газовых месторождений — 40 мест по графе РФ и 20 по графе ХМАО.</li>
+            <li>21.02.02 Бурение нефтяных и газовых скважин — 50 мест по графе ХМАО.</li>
+            <li>15.02.17 Обслуживание и ремонт промышленного оборудования — 25 мест по графе РФ.</li>
+            <li>13.02.12 Электрические станции, сети, релейная защита и автоматизация — 50 мест по графе ХМАО.</li>
+          </ul>
+          <p className="text-sm mt-2">План СПО на 2026/27 учебный год проверен 14 декабря 2026 года. Внебюджетные места в числа выше не включены.</p>
+          <p className="mt-4">Основной приём документов в 2026 году шёл с 20 июня по 15 августа до 12:00 по Москве. Условия конкурса по аттестату приведены в правилах СПО.</p>
+          <div className="actions mt-4"><a className="subtle" href={college}>План приёма СПО</a><a className="subtle" href={collegeRules}>Правила СПО 2026</a></div>
+        </article>
+            </details>
+          </>}
+          {selected.id==='ege' && <>
+            <section className="sheet admissions-lead">
+              <p className="admissions-chapter">Маршрут 03 · Экзамены</p>
+              <h2>С чего начать подготовку</h2><p>Выпишите предметы для своих программ, затем проверьте темы и потренируйтесь на официальных заданиях.</p>
+<h3 className="mt-5 font-bold">План подготовки к ЕГЭ</h3>
+        <ol className="mt-2 list-decimal pl-5 space-y-2"><li>Составьте список программ и таблицу требований по предметам.</li><li>Решите демоверсию ФИПИ на время и отметьте темы, на которых теряете баллы.</li><li>Потренируйте эти темы по открытому банку, затем повторите полный вариант.</li></ol>
+            </section>
+<section className="sheet my-6">
+        <small>ФИПИ · ЕГЭ 2027</small>
+        <h2 id="admission-ege">Подготовка к экзаменам</h2>
+        <div className="grid gap-4 md:grid-cols-2 mt-4">
+          <a className="block p-5 bg-amber-50 border border-amber-200 rounded-2xl hover:border-amber-500" href="https://fipi.ru/ege/demoversii-specifikacii-kodifikatory">
+            <strong>Демоверсии и критерии</strong>
+            <p className="mt-2">Откройте комплект 2027 года по выбранному предмету. В спецификации проверьте структуру работы, в кодификаторе — перечень тем.</p>
+          </a>
+          <a className="block p-5 bg-slate-50 border rounded-2xl hover:border-amber-500" href="https://fipi.ru/ege/otkrytyy-bank-zadaniy-ege">
+            <strong>Открытый банк заданий</strong>
+            <p className="mt-2">Выберите предмет и потренируйтесь на заданиях по темам, в которых ошиблись при решении демоверсии.</p>
+          </a>
+        </div>
+      </section>
+<section className="sheet">
+        <h2>Минимум и проходной балл</h2>
+        <p>Минимум устанавливается по каждому вступительному испытанию для участия в конкурсе. Исторический проходной балл отражает итог конкурса конкретного года и условий приёма. Его сверяют с опубликованными результатами зачисления.</p>
+      </section>
+          </>}
+        </div>
+      </div>
     </div>
-  );
-};
-
-export default UniversitiesPage;
+  </main>;
+}

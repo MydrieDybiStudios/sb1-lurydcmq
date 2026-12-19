@@ -1,0 +1,24 @@
+.overview .study-inbox-card{grid-column:span 6;background:#fffcfa;border:1px solid #ded8d0}
+.overview .study-inbox-card>.study-inbox-head{align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-bottom:12px}
+.study-inbox-head>div{display:flex;align-items:center;gap:9px}
+.study-inbox-head>div>span,.study-inbox-row-icon{display:grid;place-items:center;flex:none;border-radius:10px}
+.study-inbox-head>div>span{width:39px;height:39px;background:#f6e4ac;color:#634810}
+.overview .study-inbox-card>.study-inbox-head>a{min-height:38px;font-weight:750;color:#414e60}
+.study-inbox-card .study-inbox-state{padding:10px 0 3px;color:#5a6267}
+.study-inbox-state button{font-weight:700;text-decoration:underline}
+.study-inbox-list>li{border-top:1px solid #eee9e2}
+.overview .study-inbox-card .study-inbox-list a{padding:9px 5px;min-height:50px;text-decoration:none;border-radius:8px}
+.study-inbox-list a:hover{background:#f5f0e7}
+.study-inbox-card a:focus-visible,.study-inbox-card button:focus-visible{outline:2px solid #a36a16;outline-offset:2px}
+.study-inbox-row-icon{width:34px;height:34px;background:#e9edf1;color:#364b5c}
+.study-inbox-new{background:#ffeab2;color:#6a4b0d}
+.study-inbox-text{display:grid;gap:2px;flex:1;min-width:0}
+.study-inbox-text strong,.study-inbox-text small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.study-inbox-text small,.study-inbox-meta time{font-size:.79em;color:#53606a}
+.study-inbox-meta{display:grid;justify-items:end;gap:3px}
+.study-inbox-meta time{white-space:nowrap}
+.study-inbox-badge{background:#f9cc62;color:#222;display:grid;place-items:center;min-width:21px;padding-inline:4px;border-radius:20px;font-size:.74em;font-weight:850}
+@media(max-width:1000px){.overview .study-inbox-card{grid-column:span 1}}
+@media(max-width:700px){.overview .study-inbox-card>.study-inbox-head>a{min-height:44px}.overview .study-inbox-card .study-inbox-list a{padding-inline:0}}
+.study-inbox-action-short{display:none}
+@media(max-width:475px){.study-inbox-action-full{display:none}.study-inbox-action-short{display:inline}}

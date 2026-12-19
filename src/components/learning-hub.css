@@ -1,0 +1,83 @@
+
+.edu-direction-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(24px,6vw,92px)}
+.edu-direction-list li{display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.5rem;border-top:1px solid #d9dedf;padding:1rem 0}
+.edu-direction-list li>span{padding-top:.14rem;color:#315567;font-size:.82rem;font-weight:800;font-variant-numeric:tabular-nums}
+.edu-direction-list h3,.academy .edu-direction-list h3{margin:0 0 .22rem;font-size:1.06rem;font-weight:820;color:#1d3542;line-height:1.3}
+.edu-direction-list li p,.academy .edu-direction-list li p{margin:0;font-size:.94rem;color:#475c63;line-height:1.55}
+.edu-home-learning .edu-home-learning__link{display:inline-flex;gap:.5rem;align-items:center;color:#254c62;font-weight:800;text-decoration:underline;text-underline-offset:.2em}
+.edu-home-learning .edu-direction-list{margin:1.35rem 0 .9rem}
+.courses-catalog .edu-direction-list li>span{color:#315567}.courses-catalog .edu-direction-list li p{color:#475c63}
+.edu-private-courses__tools{display:grid;gap:.75rem;min-width:0}
+.edu-private-courses__tools label{display:flex;align-items:center;gap:.6rem;min-height:46px;border:1px solid #cfdce0;border-radius:10px;padding:.45rem .75rem;background:#fff;color:#244653}
+.edu-private-courses__tools label:focus-within{outline:2px solid #35677c;outline-offset:2px}
+.edu-private-courses__tools input{background:transparent;min-width:0;width:100%;outline:none}
+.edu-private-courses__tools .course-library__filters button{min-height:38px;background:#fff;color:#2a4755;border-color:#cddbe1}
+.edu-private-courses__tools .course-library__filters button[aria-pressed=true]{background:#254b5b;color:#fff;border-color:#254b5b}
+.edu-private-courses .edu-course-results{margin:0;color:#475e64;font-size:.85rem}
+.edu-private-courses .edu-course-card__body h4{margin:0;font-size:clamp(1.02rem,1.45vw,1.35rem);font-weight:850;line-height:1.25;color:#223944}
+.edu-private-courses .edu-course-card__body button{background:#285467;border-color:#285467;color:#fff;min-height:42px}
+.edu-private-courses .edu-course-card__body button:hover{background:#37697c}
+.edu-award-shelf{display:grid;gap:12px;color:#273a43}
+.edu-award-shelf__stats{display:flex;flex-wrap:wrap;gap:.75rem 2rem;margin:0;padding:0 0 .75rem;border-bottom:1px solid #dfe6e8}
+.edu-award-shelf__stats dt{font-size:.79rem;font-weight:750;color:#435c67}
+.edu-award-shelf__stats dd{margin:0;font-size:1.42rem;font-weight:850;line-height:1.25;color:#213b48}
+.edu-award-shelf__stats dd small{font-size:.88rem;font-weight:650;color:#4e6168}
+.edu-award-shelf__earned{list-style:none;display:grid;gap:.38rem;margin:0;padding:0}
+.edu-award-shelf__earned li{display:grid;align-items:center;grid-template-columns:1.5rem minmax(0,1fr);gap:.5rem;padding:.42rem .55rem;border-radius:8px;background:#f1f6f4;color:#284d41;line-height:1.35;font-size:.88rem;font-weight:760;overflow-wrap:anywhere}
+.edu-award-shelf__empty{font-size:.9rem;color:#4b5f66;margin:0}
+.edu-award-shelf__actions{display:flex;gap:.6rem 1rem;flex-wrap:wrap;align-items:center}
+.edu-award-shelf__actions :is(button,a){display:inline-flex;gap:.45rem;align-items:center;min-height:42px;color:#274e62;font-size:.86rem;font-weight:800}
+.edu-award-shelf__actions button{padding:.4rem .7rem;border:1px solid #bfd1d9;border-radius:8px;background:#f7fafb}
+.edu-award-shelf__actions button:hover{background:#e9f1f5}.edu-award-shelf__actions a{text-decoration:underline;text-underline-offset:.19em}
+.edu-award-shelf__actions small{font-size:.76rem;font-variant-numeric:tabular-nums}
+.edu-award-dialog__panel{width:min(650px,calc(100vw - 22px));max-height:88dvh;overflow:auto;background:#fffdf8;color:#263b43;border-radius:14px;padding:clamp(14px,2.8vw,24px)}
+.edu-award-dialog__panel header{display:flex;justify-content:space-between;gap:.75rem;align-items:start}
+.edu-award-dialog__panel header h3{font-size:1.25rem;font-weight:850;color:#1f3841}
+.edu-award-dialog__panel header p,.edu-award-dialog__panel li p{font-size:.84rem;color:#4b6268}
+.edu-award-dialog__panel header button{display:grid;place-items:center;border:1px solid #cedbdd;border-radius:50%;width:38px;height:38px}
+.edu-award-dialog__panel ul{list-style:none;margin:.65rem 0 0;padding:0}
+.edu-award-dialog__panel li{display:grid;grid-template-columns:1.3rem minmax(0,1fr) auto;gap:.55rem;padding:.65rem .1rem;border-top:1px solid #e2e8e8}
+.edu-award-dialog__panel li[data-earned] svg{color:#2d6b55}
+.edu-award-dialog__panel li h4{font-weight:800;line-height:1.24}
+.edu-award-dialog__panel :is(li small,.edu-award-dialog__status){color:#435f6a;font-size:.74rem;font-weight:760}
+.edu-award-shelf :focus-visible,.edu-award-dialog :focus-visible{outline:2px solid #315e78;outline-offset:3px}
+@media(max-width:650px){.edu-direction-list{grid-template-columns:minmax(0,1fr)}.edu-award-dialog__panel li{grid-template-columns:1.3rem minmax(0,1fr)}.edu-award-dialog__status{grid-column:2}.edu-direction-list li{padding:.8rem 0}}
+
+/* Medals keep the platform's warm accents; density comes from the compact shelf. */
+.edu-award-shelf__earned,.edu-award-dialog__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.edu-award-shelf .edu-award-shelf__earned .edu-medal-card,.edu-award-dialog .edu-award-dialog__grid .edu-medal-card{display:block;padding:0;border:0;border-radius:0;background:transparent}
+.edu-medal-card button{display:flex;flex-direction:column;align-items:center;justify-content:start;width:100%;height:100%;gap:.34rem;padding:.85rem .48rem;border:1px solid #e2d9c9;border-radius:12px;background:#fbf8f1;text-align:center;color:#392f25;overflow-wrap:anywhere}
+.edu-medal-card button:hover{border-color:#b78b45;background:#fff9eb}
+.edu-medal-card[data-earned] button{border-color:#dfbc70;background:#fff7e5}
+.edu-medal-card__mark{display:grid;place-items:center;flex:none;width:49px;height:49px;border:1px solid #d3c8b5;border-radius:50%;background:#ede8df;color:#615343}
+[data-earned]>.edu-medal-card__mark,.edu-medal-card[data-earned] .edu-medal-card__mark{background:radial-gradient(circle at 32% 24%,#ffefb9,#e7bc64);border-color:#d4a955;color:#694510}
+.edu-medal-card small{color:#69543b;font-size:.69rem;font-weight:800}
+.edu-medal-card strong{font-size:.83rem;font-weight:800;line-height:1.25}
+.edu-medal-card__state{display:flex;align-items:center;gap:.22rem;color:#615342;font-size:.68rem;font-weight:750}
+.edu-award-shelf__actions button{background:#f0c575;border-color:#d6a95c;color:#38240d}
+.edu-award-shelf__actions button:hover{background:#f7d28e}
+.edu-award-shelf__actions a,.edu-medal-detail__course{color:#634519}
+.edu-award-dialog__panel{width:min(830px,calc(100vw - 22px))}
+.edu-award-dialog__panel header .edu-award-dialog__back{display:inline-flex;align-items:center;width:auto;height:auto;min-height:35px;border:0;border-radius:0;color:#674915;font-size:.88rem;font-weight:800}
+.edu-award-dialog__panel header .edu-award-dialog__close{flex:none}
+.edu-medal-detail{text-align:center;margin:1rem auto .65rem;max-width:52ch}
+.edu-medal-detail>.edu-medal-card__mark{width:79px;height:79px;margin:0 auto .85rem}
+.edu-medal-detail__number{font-size:.79rem;font-weight:850;letter-spacing:.075em;text-transform:uppercase;color:#72582d}
+.edu-medal-detail h3{margin:.3rem 0;font-size:clamp(1.24rem,3vw,1.82rem);color:#332a20;line-height:1.2;font-weight:850}
+.edu-medal-detail__state{margin:0;color:#634b27;font-weight:750;font-size:.92rem}
+.edu-medal-detail__condition{margin:1rem 0;text-align:left;background:#f8f1e3;border-radius:9px;padding:.85rem;color:#483929}
+.edu-medal-detail__condition p{margin-top:.18rem}
+.edu-medal-detail__course{display:inline-flex;align-items:center;gap:.3rem;font-weight:800;text-decoration:underline;text-underline-offset:.18em}
+.edu-private-courses .edu-course-card__body button{background:#eab752;border-color:#d19e43;color:#31230d}
+.edu-private-courses .edu-course-card__body button:hover{background:#f3c96e}
+.edu-private-courses__tools .course-library__filters button[aria-pressed=true]{background:#f5e4bd;color:#523812;border-color:#c9a05a}
+@media(max-width:560px){.edu-award-shelf__earned,.edu-award-dialog__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+.edu-private-courses .edu-course-scope {width:fit-content;padding:.55rem 1rem;border:1px solid #d9c8ad;border-radius:8px;font-weight:680;color:#6e4611;background:#fffbf4;}
+.edu-private-courses .edu-course-scope:hover {background:#f4e7cf;}
+
+.edu-award-shelf .edu-medal-card button,.edu-award-dialog .edu-medal-card button{position:relative;gap:.5rem;padding:1rem .55rem;border-radius:20px;background:#fffdf9;border:1px solid #e0d9ce;box-shadow:0 4px 14px #3824090c;min-height:9rem}.edu-award-shelf .edu-medal-card[data-earned] button,.edu-award-dialog .edu-medal-card[data-earned] button{border:2px solid #dfa937;background:linear-gradient(145deg,#ffedbe,#fff8e2 50%,#fffdf8);box-shadow:0 6px 17px #b8862221}.edu-medal-card button:hover{border-color:#a77b31}.edu-medal-card__mark,.edu-medal-detail>.edu-medal-card__mark{position:relative;width:67px;height:67px;border-radius:50%;border:1px solid #d5d0c6;background:#efede9;color:#645d54;clip-path:none}.edu-medal-card[data-earned] .edu-medal-card__mark,.edu-medal-detail[data-earned]>.edu-medal-card__mark{background:linear-gradient(140deg,#ffc74d 5%,#e49b22 48%,#a8640c);border-color:#d59727;color:#fff;box-shadow:0 5px 13px #cb942f52,inset 0 1px 2px #fff8}.edu-medal-detail>.edu-medal-card__mark{width:94px;height:94px}.edu-medal-card__seal{position:absolute;right:-2px;bottom:1px;border-radius:50%;background:#3c6251;color:white;outline:2px solid #fff9e5}.edu-medal-card strong{max-width:21ch}.edu-medal-card__state{font-size:.72rem;white-space:normal}
+.edu-award-shelf .edu-medal-card[data-earned] .edu-medal-card__mark>svg,.edu-award-dialog .edu-medal-card[data-earned] .edu-medal-card__mark>svg,.edu-award-dialog .edu-medal-detail[data-earned] .edu-medal-card__mark>svg{color:#fff;stroke:#fff}
+
+.edu-course-assessment{display:block;margin:.15rem 0 .45rem;font-size:.75rem;font-weight:700;color:#43566b}.edu-course-scope[aria-pressed=true]{box-shadow:inset 0 0 0 1px currentColor;font-weight:800}

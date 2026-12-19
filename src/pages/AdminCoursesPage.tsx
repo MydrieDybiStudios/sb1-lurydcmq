@@ -1,8 +1,10 @@
+import bundled from '../data/coursesData';
+import {approvedVideo,assessedTest,completeLessons,completeTest} from '../lib/programs';
 // src/pages/AdminCoursesPage.tsx
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Plus, Edit, Trash2 } from 'lucide-react';
+
+import { Plus, Edit, Trash2 } from 'lucide-react';
 
 interface Course {
   id: number;
@@ -10,13 +12,13 @@ interface Course {
   description: string;
   video_url?: string;
   directions: string[];
-  lessons: any;
-  test: any;
+  lessons: unknown;
+  test: unknown;
   icon?: string;
 }
 
 const AdminCoursesPage: React.FC = () => {
-  const navigate = useNavigate();
+  
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -41,9 +43,9 @@ const AdminCoursesPage: React.FC = () => {
     const { data, error } = await supabase
       .from('courses')
       .select('*')
-      .order('id', { ascending: true });
+      .order('id', { ascending: true }).abortSignal(AbortSignal.timeout(15000));
     if (error) {
-      console.error('Ошибка загрузки курсов:', error);
+      setError('Не удалось загрузить курсы. Обновите страницу.');
     } else {
       setCourses(data || []);
     }
@@ -65,7 +67,9 @@ const AdminCoursesPage: React.FC = () => {
     }
   };
 
+  const [saving,setSaving]=useState(false);
   const handleSave = async () => {
+    if(saving) return;
     setError(null);
 
     if (!formData.title.trim()) {
@@ -83,49 +87,61 @@ const AdminCoursesPage: React.FC = () => {
       return;
     }
 
-    const payload: any = {
+    const lessons=JSON.parse(formData.lessons);
+    const test=formData.test.trim()?JSON.parse(formData.test):null;
+    const protectedTest=assessedTest(editingCourse?.test);
+    if(assessedTest(test)!==protectedTest){
+      setError('Проверочный тест меняется только на сервере.');return;
+    }
+    const packaged=editingCourse && bundled.some(c=>c.id===editingCourse.id);
+    if(!completeLessons(lessons) && !(packaged && JSON.stringify(lessons)===JSON.stringify(editingCourse.lessons??[]))){
+      setError('Для каждого урока укажите название title и текст content.');return;
+    }
+    if(!protectedTest && !completeTest(test) && !(packaged && JSON.stringify(test)===JSON.stringify(editingCourse.test??null))){
+      setError('Добавьте вопросы теста, варианты ответа и номер правильного ответа от нуля.');return;
+    }
+    if(formData.video_url.trim() && formData.video_url.trim()!==editingCourse?.video_url && !approvedVideo(formData.video_url.trim())){
+      setError('Укажите HTTPS-ссылку для встраивания с Rutube, VK или YouTube.');return;
+    }
+    const payload = {
       title: formData.title.trim(),
       description: formData.description.trim() || null,
       directions: formData.directions
         .split(',')
         .map(s => s.trim())
         .filter(Boolean),
-      lessons: JSON.parse(formData.lessons),
-      test: formData.test ? JSON.parse(formData.test) : null,
+      lessons: packaged && editingCourse.lessons==null && !lessons.length ? null : lessons,
+      test,
       video_url: formData.video_url.trim() || null,
       icon: formData.icon.trim() || null,
     };
 
-    console.log('editingCourse:', editingCourse);
-    console.log('Режим:', editingCourse ? 'обновление' : 'вставка');
-    console.log('Payload:', payload);
-
     try {
+      setSaving(true);
       let result;
       if (editingCourse) {
         result = await supabase
           .from('courses')
           .update(payload)
-          .eq('id', editingCourse.id);
+          .eq('id', editingCourse.id).select('id').single();
       } else {
         result = await supabase
           .from('courses')
-          .insert([payload]);
+          .insert([payload]).select('id').single();
       }
 
       const { error } = result;
       if (error) {
-        setError(`Ошибка: ${error.message}${error.details ? ` (${error.details})` : ''}`);
-        console.error('Детали ошибки:', error);
+        setError('Сохранение курса не подтверждено. Проверьте доступ и список курсов.');
       } else {
-        console.log('Успешно сохранено');
+
         fetchCourses();
         cancelForm();
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error('Исключение:', err);
-      setError('Ошибка: ' + err.message);
-    }
+      setError(err instanceof Error ? err.message : 'Не удалось сохранить курс.');
+    } finally {setSaving(false);}
   };
 
   const handleDelete = async (id: number) => {
@@ -143,8 +159,8 @@ const AdminCoursesPage: React.FC = () => {
     setFormData({
       title: course.title,
       description: course.description || '',
-      directions: course.directions.join(', '),
-      lessons: JSON.stringify(course.lessons, null, 2),
+      directions: (course.directions ?? []).join(', '),
+      lessons: JSON.stringify(course.lessons ?? [], null, 2),
       test: JSON.stringify(course.test, null, 2),
       video_url: course.video_url || '',
       icon: course.icon || '',
@@ -182,21 +198,8 @@ const AdminCoursesPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="container mx-auto px-4 py-6">
-        {/* Навигация */}
-        <div className="flex items-center gap-2 text-gray-600 mb-4">
-          <button
-            onClick={() => navigate('/admin/events')}
-            className="flex items-center gap-1 hover:text-yellow-600"
-          >
-            <ArrowLeft className="w-5 h-5" /> Управление
-          </button>
-          <span>/</span>
-          <span className="text-gray-900 font-medium">Курсы</span>
-        </div>
-
-        <div className="flex justify-between items-center mb-6">
+    <div>
+      <div className="sheet admin-panel"><div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold text-gray-800">Управление курсами</h1>
           <button
             onClick={handleAddNew}
@@ -208,7 +211,7 @@ const AdminCoursesPage: React.FC = () => {
         </div>
 
         {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+          <div role="alert" className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
             {error}
           </div>
         )}
@@ -219,33 +222,33 @@ const AdminCoursesPage: React.FC = () => {
               {editingCourse ? 'Редактировать курс' : 'Новый курс'}
             </h2>
             <div className="grid gap-4">
-              <input
+              <div><label htmlFor="course-field-title" className="block text-sm font-medium text-gray-700 mb-1">Название *</label><input id="course-field-title"
                 name="title"
-                placeholder="Название *"
                 value={formData.title}
                 onChange={handleInputChange}
-                className="border border-gray-300 rounded-lg px-3 py-2"
-              />
-              <textarea
+                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+              /></div>
+
+              <div><label htmlFor="course-field-description" className="block text-sm font-medium text-gray-700 mb-1">Описание</label><textarea id="course-field-description"
                 name="description"
-                placeholder="Описание"
                 value={formData.description}
                 onChange={handleInputChange}
                 rows={3}
-                className="border border-gray-300 rounded-lg px-3 py-2"
-              />
-              <input
+                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+              /></div>
+
+              <div><label htmlFor="course-field-directions" className="block text-sm font-medium text-gray-700 mb-1">Направления (через запятую)</label><input id="course-field-directions"
                 name="directions"
-                placeholder="Направления (через запятую)"
                 value={formData.directions}
                 onChange={handleInputChange}
-                className="border border-gray-300 rounded-lg px-3 py-2"
-              />
+                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+              /></div>
+
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="course-field-1" className="block text-sm font-medium text-gray-700 mb-1">
                   Уроки (JSON-массив) *
                 </label>
-                <textarea
+                <textarea id="course-field-1"
                   name="lessons"
                   value={formData.lessons}
                   onChange={handleInputChange}
@@ -255,11 +258,12 @@ const AdminCoursesPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Тест (JSON-объект, опционально)
+                <label htmlFor="course-field-2" className="block text-sm font-medium text-gray-700 mb-1">
+                  {assessedTest(editingCourse?.test) ? 'Итоговый тест · ключ хранится на сервере' : 'Тренировочный тест (JSON)'}
                 </label>
-                <textarea
+                <textarea id="course-field-2"
                   name="test"
+                  readOnly={assessedTest(editingCourse?.test)}
                   value={formData.test}
                   onChange={handleInputChange}
                   rows={5}
@@ -267,20 +271,20 @@ const AdminCoursesPage: React.FC = () => {
                   placeholder='{"title":"Тест","questions":[...]}'
                 />
               </div>
-              <input
+              <div><label htmlFor="course-field-video_url" className="block text-sm font-medium text-gray-700 mb-1">URL видео</label><input id="course-field-video_url"
                 name="video_url"
-                placeholder="URL видео"
                 value={formData.video_url}
                 onChange={handleInputChange}
-                className="border border-gray-300 rounded-lg px-3 py-2"
-              />
-              <input
+                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+              /></div>
+
+              <div><label htmlFor="course-field-icon" className="block text-sm font-medium text-gray-700 mb-1">Иконка (эмодзи)</label><input id="course-field-icon"
                 name="icon"
-                placeholder="Иконка (эмодзи)"
                 value={formData.icon}
                 onChange={handleInputChange}
-                className="border border-gray-300 rounded-lg px-3 py-2"
-              />
+                className="w-full border border-gray-300 rounded-lg px-3 py-2"
+              /></div>
+
               <div className="flex justify-end gap-3">
                 <button
                   onClick={cancelForm}
@@ -289,7 +293,7 @@ const AdminCoursesPage: React.FC = () => {
                   Отмена
                 </button>
                 <button
-                  onClick={handleSave}
+                  disabled={saving} onClick={handleSave}
                   className="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 text-black rounded-lg font-medium"
                 >
                   Сохранить
@@ -319,23 +323,23 @@ const AdminCoursesPage: React.FC = () => {
               <tbody className="divide-y divide-gray-200">
                 {courses.map((course) => (
                   <tr key={course.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-sm">{course.id}</td>
-                    <td className="px-4 py-3 text-sm font-medium">{course.title}</td>
-                    <td className="px-4 py-3 text-sm text-gray-600">
-                      {Array.isArray(course.directions) ? course.directions.join(', ') : ''}
+                    <td data-name="ID" className="px-4 py-3 text-sm">{course.id}</td>
+                    <td data-name="Название" className="px-4 py-3 text-sm font-medium">{course.title}</td>
+                    <td data-name="Направления" className="px-4 py-3 text-sm text-gray-600">
+                      {Array.isArray(course.directions) ? (course.directions ?? []).join(', ') : ''}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-name="Действия" className="px-4 py-3 text-right">
                       <button
                         onClick={() => handleEdit(course)}
                         className="text-blue-600 hover:text-blue-800 mr-3"
-                        title="Редактировать"
+                        aria-label="Редактировать" title="Редактировать"
                       >
                         <Edit className="w-5 h-5" />
                       </button>
                       <button
                         onClick={() => handleDelete(course.id)}
                         className="text-red-600 hover:text-red-800"
-                        title="Удалить"
+                        aria-label="Удалить" title="Удалить"
                       >
                         <Trash2 className="w-5 h-5" />
                       </button>
