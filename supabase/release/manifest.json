@@ -191,6 +191,21 @@
       "file": "supabase/release/qa_contest_office.sql",
       "scope": "qa-only",
       "sha256": "e23a1494e0f1e97937008821d488fcbb77faf7d320d90982044c5b5088c8dec6"
+    },
+    {
+      "file": "supabase/release/202612252000_direct_chat_clear.sql",
+      "scope": "review-required",
+      "sha256": "c5e71aacfa11e6c48dcd481c6fcf8dae9a2f14877bc5790bdd5dac55358a0128"
+    },
+    {
+      "file": "supabase/release/qa_direct_chat_clear.sql",
+      "scope": "qa-only",
+      "sha256": "3304b3646a544f9779166ca0012506836e631277fe6ad363de3e800b2fa27dce"
+    },
+    {
+      "file": "supabase/release/qa_project_leave.sql",
+      "scope": "qa-only",
+      "sha256": "79ae7e36618575e38c3d3cb51bb1217f564ff512d68f2066ff2ae31f4c295275"
     }
   ],
   "pending": []

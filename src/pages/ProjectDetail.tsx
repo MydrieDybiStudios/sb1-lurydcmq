@@ -1,7 +1,7 @@
 import {enabled,call} from '../lib/connected';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowRight, ArrowLeft, MessageSquare, Users, Files, Crown } from 'lucide-react';
+import { ArrowRight, ArrowLeft, MessageSquare, Users, Files, Crown, LogOut } from 'lucide-react';
 import { supabase } from '../lib/supabaseClient';
 import TaskList from '../components/TaskList';
 import FileList from '../components/FileList';
@@ -16,6 +16,7 @@ import { TeamContributionBadge, TeamContributionEditor } from '../components/Pro
 import { useTeamContributions } from '../lib/projectContributions';
 import './workspace.css';
 import './project-detail.css';
+import './chat-actions.css';
 
 type Details = {id:string;title:string;description:string;owner_id:string;created_at:string};
 type Member = {user_id:string;role:string;name:string};
@@ -33,21 +34,14 @@ function Workspace({id,userId}:{id:string;userId:string}) {
   const [coverRevision,setCoverRevision]=useState(0);
   const [leaving, setLeaving] = useState(false);
   const [leaveError, setLeaveError] = useState('');
-  async function leave() {
-    if (leaving || !confirm('Выйти из проекта? Доступ к переписке и материалам будет закрыт.')) return;
-    setLeaving(true);
-    setLeaveError('');
-    try {
-      const { data, error } = await supabase.rpc('edu_leave_project', { project_id: id })
-        .abortSignal(AbortSignal.timeout(15000));
-      if (error || !data) throw new Error();
-      navigate('/projects');
-    } catch {
-      setLeaveError('Выход не подтверждён. Обновите страницу и проверьте доступ.');
-    } finally {
-      setLeaving(false);
-    }
-  }
+  const [leaveOpen,setLeaveOpen]=useState(false);
+  const leaveRef=useRef<HTMLDialogElement>(null);
+  const leavingLock=useRef(false);
+  useEffect(()=>{
+    const dialog=leaveRef.current;
+    if(leaveOpen&&dialog&&!dialog.open){dialog.showModal();dialog.querySelector<HTMLButtonElement>('.edu-chat-action-cancel')?.focus()}
+    else if(!leaveOpen&&dialog?.open)dialog.close();
+  },[leaveOpen]);
   const [visitedChat,setVisitedChat] = useState(false);
   const [params,setParams] = useSearchParams();
   const tab = params.get('tab') || 'overview';
@@ -134,6 +128,22 @@ function Workspace({id,userId}:{id:string;userId:string}) {
     <p role="status" className="mt-8">{failed?'Не удалось открыть проект. Проверьте подключение и доступ.':'Открываем проект…'}</p>
   </main>;
   const owner=project.owner_id===userId;
+  const canLeave=enabled&&!owner&&!memberError&&members.some(member=>member.user_id===userId&&member.role!=='owner');
+  const openLeave=()=>{if(canLeave&&!leavingLock.current){setLeaveError('');setLeaveOpen(true)}};
+  async function leave(){
+    if(!canLeave||!leaveOpen||leavingLock.current)return;
+    leavingLock.current=true;setLeaving(true);setLeaveError('');
+    try{
+      const {data,error}=await supabase.rpc('edu_leave_project',{project_id:id}).abortSignal(AbortSignal.timeout(15000));
+      if(error||data!==true)throw new Error();
+      setLeaveOpen(false);navigate('/projects',{replace:true});
+    }catch{
+      setLeaveError('Выход не подтверждён. Обновите страницу и проверьте доступ.');
+    }finally{
+      leavingLock.current=false;setLeaving(false);
+    }
+  }
+  const leaveAction=canLeave?<button className="edu-chat-danger__trigger edu-project-leave-trigger" type="button" disabled={leaving} onClick={openLeave}><LogOut size={17} aria-hidden="true"/> Выйти из проекта</button>:undefined;
   const percent=counts?.total ? Math.round(counts.done/counts.total*100) : 0;
   const team = <div className="roster">
     {memberError ? <p role="alert">Не удалось получить состав команды.</p> :
@@ -187,11 +197,11 @@ function Workspace({id,userId}:{id:string;userId:string}) {
         {tab==='members'&&<button type="button" className="more" onClick={()=>refreshTeam(value=>value+1)}>Обновить команду</button>}
         {tab==='overview' ? <button className="more" onClick={()=>select('members')}>К команде <ArrowRight size={16}/></button> :
           (owner || (enabled && members.some(m=>m.user_id===userId && m.role==='moderator'))) && <InviteMember projectId={id}/>}
-        {!owner && enabled && tab==='members' && <button className="more" disabled={leaving} onClick={leave}>Выйти из проекта</button>}
+        {tab==='members'&&leaveAction}
         {enabled&&owner&&tab==='members'&&<ProjectMentorQueue project={id}/>}
         {enabled && tab==='members' && <p>Руководитель назначает и снимает модераторов. Приглашать могут руководитель и модераторы проекта.</p>}
         {roleError && <p role="alert">Не удалось изменить роль. Обновите состав команды.</p>}
-        {leaveError && <p role="alert">{leaveError}</p>}
+
       </section>
       <section className="project-files" hidden={tab!=='files' && tab!=='overview'}>
         <h2><Files size={20}/> Материалы проекта</h2>
@@ -200,9 +210,22 @@ function Workspace({id,userId}:{id:string;userId:string}) {
       {enabled && tab==='overview' && <section className="project-activity"><ProjectJournal id={id} owner={owner} defense={false}/></section>}
       {(visitedChat || tab==='discussion') && <div hidden={tab!=='discussion'}>
         <Discussion projectId={id} userId={userId} title={project.title} team={<>{team}{Object.entries(chatTeachers).filter(([uid])=>!members.some(member=>member.user_id===uid)).map(([uid,name])=><p key={uid}>{name} · педагог</p>)}</>}
-          names={{...chatTeachers,...Object.fromEntries(members.map(m=>[m.user_id,m.name]))}} select={select}/>
+          names={{...chatTeachers,...Object.fromEntries(members.map(m=>[m.user_id,m.name]))}} select={select} leaveAction={leaveAction}/>
       </div>}
     </div>
+    <dialog ref={leaveRef} className="edu-project-leave-dialog" aria-label="Выход из проекта" onCancel={event=>{event.preventDefault();if(!leaving)setLeaveOpen(false)}} onClose={()=>setLeaveOpen(false)}>
+      <div className="edu-chat-confirm" aria-busy={leaving}>
+        <div className="edu-chat-confirm-icon"><LogOut size={21} aria-hidden="true"/></div>
+        <h3>Выйти из проекта?</h3>
+        <p>Вы потеряете доступ к чату, задачам и материалам проекта «{project.title}». Переписка и данные проекта останутся у команды.</p>
+        {leaveError&&<p className="edu-chat-action-error" role="alert">{leaveError}</p>}
+        {leaving&&<p role="status">Подтверждаем выход…</p>}
+        <div className="edu-project-leave-actions">
+          <button type="button" className="edu-chat-action-cancel" disabled={leaving} onClick={()=>setLeaveOpen(false)}>Отмена</button>
+          <button type="button" className="edu-chat-danger__both" disabled={leaving||!canLeave} onClick={()=>void leave()}>Выйти из проекта</button>
+        </div>
+      </div>
+    </dialog>
   </main>;
 }
 

@@ -1,0 +1,20 @@
+BEGIN;
+DO $qa$ DECLARE a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); p uuid;
+BEGIN
+ INSERT INTO auth.users(id,aud,role,email,created_at,updated_at) VALUES(a,'authenticated','authenticated','edu-chat-qa-'||a||'@example.invalid',now(),now()),(b,'authenticated','authenticated','edu-chat-qa-'||b||'@example.invalid',now(),now());
+ INSERT INTO public.profiles(id,first_name,last_name) VALUES(a,'QA','Owner'),(b,'QA','Member');
+ INSERT INTO public.projects(title,owner_id) VALUES('QA private project',a) RETURNING id INTO p;
+ INSERT INTO public.project_members(project_id,user_id,role) VALUES(p,a,'owner'),(p,b,'member') ON CONFLICT DO NOTHING;
+ INSERT INTO public.project_comments(project_id,user_id,content) VALUES(p,b,'QA retained discussion');
+ PERFORM set_config('request.jwt.claim.sub',a::text,true);
+ IF public.edu_leave_project(p) IS NOT FALSE THEN RAISE EXCEPTION 'owner allowed exit'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',b::text,true);
+ IF public.edu_project_access(p) IS NOT TRUE THEN RAISE EXCEPTION 'member access missing'; END IF;
+ IF public.edu_leave_project(p) IS NOT TRUE THEN RAISE EXCEPTION 'member failed exit'; END IF;
+ IF public.edu_project_access(p) IS NOT FALSE OR EXISTS (SELECT 1 FROM public.project_members WHERE project_id=p AND user_id=b) THEN RAISE EXCEPTION 'access retained'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.project_comments WHERE project_id=p AND user_id=b AND content='QA retained discussion') THEN RAISE EXCEPTION 'discussion removed'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',a::text,true);
+ IF public.edu_project_access(p) IS NOT TRUE THEN RAISE EXCEPTION 'owner lost access'; END IF;
+END $qa$;
+SELECT 'PASS member exit, project discussion retained, owner protected' AS qa;
+ROLLBACK;
