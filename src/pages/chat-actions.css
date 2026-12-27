@@ -1,0 +1,34 @@
+/* Context-only destructive operations; neutral paper panel and deliberate, distinct scope choices. */
+.edu-chat-danger{min-width:0;max-width:100%;border-top:1px solid #dce0df;margin-top:18px;padding-top:12px}
+.edu-chat-danger__trigger{display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;max-width:100%;font:650 14px/1.3 var(--edu-font,Manrope,sans-serif);color:#a12f33;background:#fff;border:1px solid #e8cccc;border-radius:8px;padding:10px 12px;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.edu-chat-danger>.edu-chat-danger__trigger{width:100%}
+.edu-chat-danger__trigger:hover:not(:disabled){background:#fff1ef;border-color:#ce9090;color:#85282b}
+.edu-chat-confirm{display:grid;gap:10px;min-width:0;color:#303942;font:500 14px/1.48 var(--edu-font,Manrope,sans-serif);background:#fff;border:1px solid #ead8d5;border-radius:12px;padding:13px;overflow-wrap:anywhere;text-align:left}
+.edu-chat-confirm h3{font:750 17px/1.25 var(--edu-font,Manrope,sans-serif);color:#212a32;margin:0}
+.edu-chat-confirm p{margin:0;color:#59626b;line-height:1.45}
+.edu-chat-choices{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.edu-chat-choices>button,.edu-project-leave-actions>button{display:grid;gap:4px;text-align:left;min-width:0;min-height:44px;max-width:100%;border-radius:8px;border:1px solid #d9dddf;padding:9px 10px;margin:0;background:#f6f7f7;color:#303942;white-space:normal;overflow-wrap:anywhere;font:650 14px/1.35 var(--edu-font,Manrope,sans-serif);cursor:pointer}
+.edu-chat-choices>button strong{font-weight:750}
+.edu-chat-choices>button span{font-size:12px;font-weight:500;color:inherit;line-height:1.45}
+.edu-chat-choices>button:hover:not(:disabled){background:#e9eff0;border-color:#96a1a5}
+.edu-chat-choices>button.edu-chat-danger__both,.edu-project-leave-actions>button.edu-chat-danger__both{background:#9e3035;color:#fff;border-color:#9e3035}
+.edu-chat-choices>button.edu-chat-danger__both:hover:not(:disabled),.edu-project-leave-actions>button.edu-chat-danger__both:hover:not(:disabled){background:#82262a;border-color:#82262a}
+.edu-chat-action-cancel{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 12px;border-radius:8px;border:1px solid #d8dddf;background:#fff;color:#343b42;font:650 14px/1.35 var(--edu-font,Manrope,sans-serif);cursor:pointer}
+.edu-chat-action-cancel:hover:not(:disabled){background:#eef0f1}
+.edu-chat-confirm :is(button,h3):focus-visible,.edu-chat-danger__trigger:focus-visible{outline:3px solid #d6a64c;outline-offset:2px}
+.edu-chat-confirm button:disabled,.edu-chat-danger__trigger:disabled{opacity:.52;cursor:wait}
+.edu-chat-confirm .edu-chat-action-error{background:#f9e8e6;color:#8a242a;border-radius:6px;padding:8px 9px;font-weight:650}
+.edu-chats-page .messenger .edu-chat-danger__trigger svg,.edu-project-leave-trigger svg{flex:none}
+.edu-chats-page .thread-sheet .edu-chat-confirm{margin-bottom:8px}
+.project-workspace .edu-project-leave-trigger,.workspace .correspondence .edu-project-leave-trigger{display:inline-flex;align-items:center;gap:7px;font-size:13px;min-height:40px;padding:8px 10px;margin:6px 0;border-radius:7px;text-align:center;font-weight:650;border:1px solid #e3caca;color:#982c30;background:#fff;vertical-align:middle}
+.project-workspace .project-team .edu-project-leave-trigger{margin-top:12px}
+.workspace .correspondence .edu-project-leave-trigger:hover:not(:disabled){color:#842528;background:#fff1ef}
+.edu-project-leave-dialog:not([open]){display:none}
+.edu-project-leave-dialog{position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 28px);max-width:calc(100% - 24px);width:420px;border:0;border-radius:14px;padding:0;color:#303942;background:#fff;overflow:auto;box-shadow:0 15px 58px #0005;overscroll-behavior:contain}
+.edu-project-leave-dialog::backdrop{background:#10151b85}
+.edu-project-leave-dialog .edu-chat-confirm{padding:22px;gap:12px;border:0;border-radius:14px}
+.edu-chat-confirm-icon{display:grid;place-items:center;width:42px;height:42px;color:#9e3035;background:#fbeeed;border-radius:10px}
+.edu-project-leave-actions{display:grid;grid-template-columns:1fr 1.2fr;gap:8px}
+.edu-project-leave-actions>button{text-align:center;justify-content:center}
+@media(max-width:740px){.edu-chat-confirm{padding:13px}.project-workspace .correspondence .edu-project-leave-trigger{font-size:12px;padding:8px 9px;min-height:44px}.edu-project-leave-dialog .edu-chat-confirm{padding:17px}.edu-project-leave-actions{grid-template-columns:minmax(0,1fr)}}
+

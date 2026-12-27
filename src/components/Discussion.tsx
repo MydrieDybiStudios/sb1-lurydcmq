@@ -21,6 +21,7 @@ interface Props {
   team:ReactNode;
   select:(tab:string)=>void;
   conversationOnly?:boolean;
+  leaveAction?:ReactNode;
 }
 
 function merge(previous:Comment[],incoming:Comment[]) {
@@ -29,7 +30,7 @@ function merge(previous:Comment[],incoming:Comment[]) {
 }
 
 const size = 40;
-export default function Discussion({projectId,userId,title,names,team,select,conversationOnly=false}:Props) {
+export default function Discussion({projectId,userId,title,names,team,select,conversationOnly=false,leaveAction}:Props) {
   const [projects,setProjects] = useState<Project[]>([]);
   const [comments,setComments] = useState<Comment[]>([]);
   const [draft,setDraft] = useState('');
@@ -134,7 +135,7 @@ export default function Discussion({projectId,userId,title,names,team,select,con
       {!visible.length && search && <p>Проектов не найдено</p>}
     </aside>}
     <div className="correspondence">
-      <div><h2>{title}</h2>{!conversationOnly&&<><button onClick={()=>select('files')}>Файлы</button><button onClick={()=>select('tasks')}>Задачи</button><button onClick={()=>select('members')}>Команда</button></>}</div>
+      <div><h2>{title}</h2>{!conversationOnly&&<><button onClick={()=>select('files')}>Файлы</button><button onClick={()=>select('tasks')}>Задачи</button><button onClick={()=>select('members')}>Команда</button>{leaveAction}</>}</div>
       <div className="messages" ref={feed} role="log" aria-label="Сообщения">
         {error && <p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Обновить</button></p>}
         {loading ? <p>Загрузка переписки…</p> : more && <button onClick={older}>Предыдущие сообщения</button>}

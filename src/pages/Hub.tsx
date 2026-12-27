@@ -2,7 +2,7 @@ import SectionIntro from '../components/SectionIntro';
 import CommunicationNav from '../components/CommunicationNav';
 import { upload, fetchMedia, media } from '../lib/media';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useOutletContext, useSearchParams, useLocation } from 'react-router-dom';
+import { Link, useOutletContext, useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import { MessageSquarePlus, Send, ArrowLeft, Users } from 'lucide-react';
 import SupportChat from '../components/SupportChat';
 import People from '../components/People';
@@ -12,6 +12,7 @@ import { myProjects, Project } from '../lib/projects';
 import { supabase } from '../lib/supabaseClient';
 import './connected.css';
 import './thread.css';
+import './chat-actions.css';
 import { Pencil, Trash2, Flag, Ban, Pin, Bell, BellOff, PinOff, ChevronRight, Search, FolderKanban, GraduationCap, MessageCircle, MessagesSquare, Paperclip, Reply, Heart, UserRound, PanelRight, X, Headset } from 'lucide-react';
 
 type Room = {
@@ -61,6 +62,7 @@ const names: Record<string, string> = {
 export default function Hub() {
   const user = useOutletContext<string>();
   const location = useLocation();
+  const navigate=useNavigate();
   const path = location.pathname;
   const mentor = path === '/mentors',
     inbox = path === '/notifications';
@@ -90,6 +92,17 @@ export default function Hub() {
   const [info, showInfo] = useState(false);
   const panel = useRef<HTMLDialogElement>(null);
   const selected = rooms.find((r) => r.id === params.get('room'));
+  const currentRoom=useRef<string|null>(params.get('room'));
+  currentRoom.current=params.get('room');
+  const [confirmDirect,setConfirmDirect]=useState<string|null>(null);
+  const [directError,setDirectError]=useState('');
+  const [directBusy,setDirectBusy]=useState(false);
+  const directLock=useRef(false);
+  const roomFetchGeneration=useRef(0);
+  const confirmHeading=useRef<HTMLHeadingElement>(null);
+  useEffect(()=>{setConfirmDirect(null);setDirectError('')},[selected?.id]);
+  useEffect(()=>{if(confirmDirect)confirmHeading.current?.focus({preventScroll:true})},[confirmDirect]);
+
   const listTitle = useRef<HTMLHeadingElement>(null);
   const conversation = useRef<HTMLElement>(null);
   const messenger = useRef<HTMLDivElement>(null);
@@ -179,15 +192,16 @@ export default function Hub() {
   useEffect(() => {
     if (!enabled) return;
     let live = true;
+    const generation=++roomFetchGeneration.current;
     Promise.all([call<Box>('inbox'), call<Room[]>('rooms')])
       .then(([data, r]) => {
-        if (live) {
+        if (live && generation===roomFetchGeneration.current) {
           load(data);
           list(r);
         }
       })
       .catch((e) => {
-        if (live) fail(e.message);
+        if (live && generation===roomFetchGeneration.current) fail(e.message);
       });
     return () => {
       live = false;
@@ -207,6 +221,43 @@ export default function Hub() {
       fail((e as Error).message);
     } finally {
       wait(false);
+    }
+  }
+  async function deleteDirect(room:Room,scope:'self'|'both') {
+    if(!enabled||room.kind!=='direct'||room.id!==confirmDirect||directLock.current) return;
+    directLock.current=true;setDirectBusy(true);setDirectError('');
+    try {
+      const ok=await call<boolean>('delete_direct',{scope:room.id,action:scope});
+      if(ok!==true)throw Error('Удаление не подтверждено. Попробуйте снова.');
+      ++roomFetchGeneration.current;
+      list(current=>current.filter(item=>item.id!==room.id));
+      setConfirmDirect(null);
+      if(currentRoom.current===room.id){
+        nextFocus.current='list';showInfo(false);open('');route({});
+      }
+      update();
+    }catch(err){
+      setDirectError(err instanceof Error ? err.message : 'Не удалось удалить диалог.');
+    }finally{
+      directLock.current=false;setDirectBusy(false);
+    }
+  }
+  async function openAcceptedDirect(roomId:string) {
+    if(directLock.current)return;
+    if(rooms.some(room=>room.id===roomId)){
+      navigate('/chats?room='+encodeURIComponent(roomId));return;
+    }
+    directLock.current=true;setDirectBusy(true);fail('');
+    try{
+      const ok=await call<boolean>('reopen_direct',{scope:roomId});
+      if(ok!==true)throw Error('Не удалось открыть диалог.');
+      ++roomFetchGeneration.current;
+      update();
+      navigate('/chats?room='+encodeURIComponent(roomId));
+    }catch(err){
+      fail(err instanceof Error ? err.message : 'Не удалось открыть диалог.');
+    }finally{
+      directLock.current=false;setDirectBusy(false);
     }
   }
   async function dismissNotification(id?: number) {
@@ -253,9 +304,13 @@ export default function Hub() {
           <p className="note">{r.outgoing ? 'Чат откроется, когда получатель примет запрос.' : 'Если примете запрос, вы сможете написать друг другу.'}</p>
         )}
         {r.status === 'accepted' && r.room && (
-          <Link className="comms-request__open" to={'/chats?room=' + encodeURIComponent(r.room)}>
-            <MessageCircle size={17} aria-hidden="true"/> Открыть чат
-          </Link>
+          r.kind==='direct' ?
+            <button type="button" className="comms-request__open" disabled={directBusy} onClick={()=>{if(r.room)void openAcceptedDirect(r.room)}}>
+              <MessageCircle size={17} aria-hidden="true"/> Открыть чат
+            </button> :
+            <Link className="comms-request__open" to={'/chats?room=' + encodeURIComponent(r.room)}>
+              <MessageCircle size={17} aria-hidden="true"/> Открыть чат
+            </Link>
         )}
         {r.project && (
           <Link className="underline" to={'/projects/' + r.project + '?tab=discussion'}>
@@ -306,6 +361,27 @@ export default function Hub() {
                         : 'Закрепить'}
                   </button>
                 ))}
+                {selected.kind==='direct'&&enabled&&<div className="edu-chat-danger">
+                  {confirmDirect!==selected.id?
+                    <button type="button" className="edu-chat-danger__trigger" disabled={directBusy} onClick={()=>{setDirectError('');setConfirmDirect(selected.id)}}>
+                      <Trash2 size={17} aria-hidden="true"/> Удалить диалог
+                    </button>:
+                    <section className="edu-chat-confirm" aria-label="Удаление личного диалога" aria-busy={directBusy}>
+                      <h3 ref={confirmHeading} tabIndex={-1}>Удалить диалог?</h3>
+                      <p>Выберите, у кого исчезнет переписка с {selected.title}.</p>
+                      <div className="edu-chat-choices">
+                        <button type="button" disabled={directBusy} onClick={()=>void deleteDirect(selected,'self')}>
+                          <strong>Удалить у себя</strong><span>Чат и его история исчезнут только у вас. У собеседника переписка останется.</span>
+                        </button>
+                        <button type="button" className="edu-chat-danger__both" disabled={directBusy} onClick={()=>void deleteDirect(selected,'both')}>
+                          <strong>Удалить у обоих</strong><span>Чат и история исчезнут у обоих участников. Это действие нельзя отменить.</span>
+                        </button>
+                      </div>
+                      {directError&&<p role="alert" className="edu-chat-action-error">{directError}</p>}
+                      {directBusy&&<p role="status">Удаляем диалог…</p>}
+                      <button type="button" className="edu-chat-action-cancel" disabled={directBusy} onClick={()=>{setConfirmDirect(null);setDirectError('')}}>Отмена</button>
+                    </section>}
+                </div>}
                 {selected.owner && ['group', 'study', 'community'].includes(selected.kind) && (
                   <People key={selected.id} kind="group" scope={selected.id} />
                 )}
