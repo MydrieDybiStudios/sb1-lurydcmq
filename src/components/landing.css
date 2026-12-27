@@ -470,3 +470,38 @@ html:has(dialog.sections[open]),body:has(dialog.sections[open]) {overflow:hidden
 .edu-notice-content li.edu-notice-popup-row>a{min-width:0}
 .edu-notice-content li.edu-notice-popup-row>button{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#50606f}
 .edu-notice-content li.edu-notice-popup-row>button:hover{background:#e9eef2}
+
+/* Keep the brand, primary navigation and account controls in independent, non-shrinking groups.
+   When the desktop row no longer fits, retain all destinations in the existing Sections dialog. */
+.academy .mast {
+  gap:clamp(10px,1.3vw,24px);
+  box-sizing:border-box;
+}
+.academy .mast>.wordmark,.academy .mast>nav,.academy .mast>.mast-actions {
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+.academy .mast>.wordmark img {flex:none}
+.academy .mast>nav {gap:clamp(12px,1.35vw,24px)}
+.academy .mast>nav>a,.academy .mast>.mast-actions>* {
+  flex:none;
+  align-self:center;
+}
+.academy .mast>.mast-actions {gap:clamp(10px,1.15vw,20px)}
+.academy .mast>.mast-actions>div.flex {gap:clamp(8px,1.1vw,18px);flex:none}
+.academy .mast>.mast-actions>div.flex>:is(a,button) {flex:none;white-space:nowrap}
+@media(max-width:1600px) {.academy .mast>.wordmark small {display:none}}
+@media(max-width:1200px) {.academy .mast>nav {display:none}}
+@media(max-width:750px) {
+  .academy .mast {gap:8px}
+  .academy .mast>.mast-actions {gap:8px}
+  .academy .mast>.mast-actions>div.flex {gap:6px}
+}
+@media(max-width:390px) {
+  .academy .mast {gap:6px}
+  .academy .mast>.mast-actions {gap:6px}
+  .academy .mast>.mast-actions>div.flex {gap:5px}
+}
+@media(max-width:350px) {
+  .academy .mast>.mast-actions>div.flex :is(a,button)>span.rounded-full {display:none}
+}
